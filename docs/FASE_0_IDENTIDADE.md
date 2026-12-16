@@ -1,9 +1,9 @@
 # Fase 0 — Identidade e visão de produto
 
-**Missão:** PIG-001 (#1) · **Estado:** proposta para votação e revisão · **Data:** 15/12/2026.
+**Missão:** PIG-001 (#1) · **Estado:** nome de trabalho escolhido; revisão pendente · **Data:** 15/12/2026.
 
 ## 1. Nome e decisão
-O identificador técnico `pig-panic` permanece até decisão explícita. O título comercial não é definitivo.
+O identificador técnico `pig-panic` permanece até decisão explícita. **ROUBE UM PIG!** foi escolhido como título do projeto pelo responsável em 15/12/2026. As demais opções abaixo ficam como registro histórico da análise; a verificação de disponibilidade do nome para publicação ainda é pendente.
 
 | Candidato | Pontos fortes | Risco/ressalva |
 |---|---|---|
@@ -25,8 +25,8 @@ Cada integrante atribui notas 1–5 a originalidade percebida, facilidade de lem
 | Decisão | Status |
 |---|---|
 | Nome do repositório | `pig-panic`, confirmado como provisório |
-| Título de trabalho | ROUBE UM PIG!, preservado do plano |
-| Nome público | Pendente de votação |
+| Título de trabalho | **ROUBE UM PIG!**, escolhido em 15/12/2026 |
+| Nome público | ROUBE UM PIG! — escolhido; disponibilidade a verificar antes do lançamento |
 | Tagline provisória PT | Treine. Resgate. Fuja. Colecione. |
 | Tagline provisória EN | Train. Rescue. Escape. Collect. |
 | Razão de jogar | Uma fuga divertida e a descoberta de criaturas diferentes |
@@ -63,7 +63,7 @@ Meta experimental: primeira vitória em até 120 segundos para pelo menos 70% do
 - [x] Nome técnico estabelecido.
 - [x] Alternativas e busca preliminar documentadas.
 - [x] Visão, tagline e direção visual de trabalho definidas como propostas.
-- [ ] Votar e decidir nome comercial.
+- [x] Escolher nome de trabalho: **ROUBE UM PIG!** (decisão do responsável, sem afirmar que houve votação).
 - [ ] Validar nome e arte original antes de divulgação.
 - [ ] Revisão pelo responsável e equipe.
 
