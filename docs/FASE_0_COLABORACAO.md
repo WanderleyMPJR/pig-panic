@@ -1,13 +1,13 @@
 # Fase 0 — Guia de organização da equipe e preparação técnica
 
-**Missão:** PIG-002 (#2) · **Estado:** guia preparado, acessos ainda não configurados · **Data:** 15/12/2026.
+**Missão:** PIG-002 (#2) · **Estado:** equipe de três confirmada, acessos ainda não configurados · **Data:** 15/12/2026.
 
 ## 1. O que já existe
 - Repositório público [WanderleyMPJR/pig-panic](https://github.com/WanderleyMPJR/pig-panic).
 - Branch principal `main`, guia AGENTS.md, plano de produto com 16 Issues.
 - Código/experiência Roblox ainda não criado. Não há confirmação de acesso ao Studio neste ambiente.
 
-## 2. Papéis (adaptar ao tamanho real da equipe)
+## 2. Equipe de três integrantes e papéis propostos
 | Frente | Responsabilidade | Primeira missão |
 |---|---|---|
 | Produto e integração | Coordenar decisões, revisar e integrar scripts, demonstrar protótipo | PIG-001 / PIG-002 |
@@ -16,9 +16,9 @@
 | UI e economia | HUD, clareza de controles e balanceamento | PIG-004 e PIG-011 |
 | QA e comunidade | Testes, reproduzir bugs, feedback sem coletar dados pessoais | PIG-003 / PIG-004 e PIG-014 |
 
-Se houver três integrantes, combinar Produto+QA, Programação, Arte+UI. Se houver quatro ou cinco, separar funções. Rodízio é incentivado. Não atribuir nomes ou cargos definitivos antes da confirmação dos participantes. Manter identificadores das contas e acordos financeiros fora do repositório público.
+A equipe inicial de três integrantes foi confirmada em 15/12/2026. Proposta: combinar Produto+QA, Programação, Arte+UI. A atribuição individual será acordada conforme interesse e disponibilidade. Rodízio é incentivado. Não atribuir cargos definitivos sem a concordância de cada participante. Manter identificadores das contas e acordos financeiros fora do repositório público.
 
-A reunião inicial deve decidir: tamanho da equipe, responsáveis de cada frente, disponibilidade, titularidade do jogo, titularidade do código/arte, despesas autorizadas e eventual repartição de resultado. Não escolher automaticamente licença ou divisão de receita.
+A reunião inicial deve decidir: responsáveis de cada frente, disponibilidade, titularidade do jogo, titularidade do código/arte, despesas autorizadas e eventual repartição de resultado. Não escolher automaticamente licença ou divisão de receita.
 
 ## 3. GitHub: preparar e testar
 1. Cada colaborador usa sua própria conta GitHub elegível, sem compartilhar credenciais.
@@ -32,7 +32,7 @@ Teste de acesso inicial: cada participante autorizado consegue abrir o repo, ler
 
 ## 4. Roblox Studio: organizar ambiente privado
 - Definir proprietário/uma comunidade Roblox com os responsáveis e verificar regras de colaboração do Roblox. Não criar grupo pago ou publicar jogo de produção nesta fase sem aprovação.
-- No Studio, criar experiência nova de desenvolvimento usando Baseplate, nome provisório `Pig Panic - DEV`; salvar/publicar como experiência privada (não aberta ao público).
+- No Studio, criar experiência nova de desenvolvimento usando Baseplate, nome provisório `ROUBE UM PIG! - DEV`; salvar/publicar como experiência privada (não aberta ao público).
 - Em experiência pessoal, usar colaboração no Studio para convidar contas confirmadas como Edit ou Play de acordo com sua função. Para jogo de comunidade, gerir edição por papéis autorizados no Creator Hub.
 - A colaboração Team Create usa verificação de idade e regras de compatibilidade entre faixas. Efetuar somente os procedimentos oficiais; quando necessário, responsáveis avaliam as autorizações apropriadas. Não burlar verificações. O proprietário precisa seguir as regras da plataforma também.
 - Conceder Edit apenas a quem desenvolve e Play aos testadores quando aplicável. Não conceder Owner nem acesso financeiro à equipe toda.
@@ -78,7 +78,8 @@ Primeiras dependências: PIG-003 (Fazenda e spawn) e PIG-004 (PlayerData/HUD) s�
 - [x] Repositório, documentação e backlog existentes.
 - [x] Fluxo de papéis, branches, revisão e teste descrito.
 - [x] Guias de preparação do Studio e integração definidos.
-- [ ] Confirmar participantes e responsáveis (sem publicar dados pessoais).
+- [x] Confirmar equipe de três integrantes (nomes e perfis não divulgados neste repositório público).
+- [ ] Confirmar papéis e responsáveis.
 - [ ] Definir titularidade da experiência e autorização dos responsáveis.
 - [ ] Convidar contas GitHub confirmadas e testar acesso.
 - [ ] Criar experiência privada de DEV no Studio e testar Team Create.
