@@ -1,0 +1,24 @@
+{
+  "name": "TrainYourMiniMe",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "$className": "ReplicatedStorage",
+      "MiniMeShared": {
+        "$className": "Folder",
+        "Config": { "$path": "src/Config.luau" }
+      }
+    },
+    "ServerScriptService": {
+      "$className": "ServerScriptService",
+      "MiniMeServer": { "$path": "src/Server.server.luau" }
+    },
+    "StarterPlayer": {
+      "$className": "StarterPlayer",
+      "StarterPlayerScripts": {
+        "$className": "StarterPlayerScripts",
+        "MiniMeClient": { "$path": "src/Client.client.luau" }
+      }
+    }
+  }
+}

@@ -1,23 +1,26 @@
-# PIG PANIC! — Murilo Studio
-Nome técnico provisório: **pig-panic** | Título de trabalho: **ROUBE UM PIG!**
+# TRAIN YOUR MINI-ME — Murilo Studio
 
-Jogo multiplayer original para Roblox: treine, explore regiões, resgate criaturas, fuja de guardiões e colecione porcos fantásticos na sua base. A cooperação entre jogadores será um diferencial.
+Jogo original Roblox: treine versões em miniatura do seu avatar, evolua classes e atributos, dispute desafios com amigos e personalize suas miniaturas.
+
+**Nome técnico do repositório (legado):** pig-panic. **Projeto vigente:** TRAIN YOUR MINI-ME, escolhido em 17/12/2026. O histórico ROUBE UM PIG! foi preservado, mas suas tarefas não são o plano ativo.
 
 ## Estado
-Planejamento inicial. O jogo ainda não está implementado nem publicado.
+Baseline de código v0.2 importada do projeto fornecido; revisão estática feita, ainda sem execução verificada em Roblox Studio. Não publicar em produção nem habilitar Robux.
 
-## Documentação
-- [Plano de produto, fases, economia, loja e prompts](docs/PLANO_E_PROMPTS.md)
-- [Instruções para agentes e colaboradores](AGENTS.md)
-- [Backlog de desenvolvimento](../../issues)
+## Leia primeiro
+- [Roadmap e especificação atual](docs/MINI_ME_ROADMAP.md)
+- [Auditoria técnica e checklist de teste](docs/MINI_ME_AUDITORIA_V02.md)
+- [AGENTS.md](AGENTS.md)
+- [Backlog MINI](https://github.com/WanderleyMPJR/pig-panic/issues?q=is%3Aissue+MINI-)
+- [Instruções originais do pacote v0.2](docs/baseline-v02/README.md)
 
-## Como colaborar
-1. Escolha uma Issue e combine a responsabilidade com a equipe.
-2. Crie uma branch `feat/...`, `fix/...` ou `art/...`.
-3. Trabalhe no Roblox Studio (Team Create em experiência privada) ou nos scripts Luau combinados com o integrador.
-4. Abra um Pull Request com teste e evidência da entrega; peça revisão antes do merge.
+## Estrutura
+- src/Config.luau: ajustes de gameplay.
+- src/Server.server.luau: lógica de servidor.
+- src/Client.client.luau: HUD.
+- default.project.json: configuração Rojo.
+- INSTALAR_NO_COMMAND_BAR.lua: instalador do pacote; substitui scripts, só ambiente DEV descartável.
+- docs/baseline-v02/: documentos originais do pacote.
 
-Não compartilhar senhas, tokens, informações pessoais ou informações de jogadores. Não publicar ativos de terceiros sem autorização. O repositório é público; nenhuma licença de uso do código foi definida ainda.
-
-## Primeira meta
-Uma Fazenda jogável: base segura, treino, coleta de ovo, perseguição, fuga e coleção. Sem monetização real até a aprovação da fase beta.
+## Primeira missão
+Revisar PR de migração da equipe, depois validar baseline no Studio DEV com 2 clientes. Sem promoção de código a main sem aprovação; sem vendas reais até persistência e beta aprovadas.
