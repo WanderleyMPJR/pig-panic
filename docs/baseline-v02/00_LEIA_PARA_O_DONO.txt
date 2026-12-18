@@ -1,0 +1,13 @@
+TRAIN YOUR MINI-ME — ENTREGA V0.2 + VISÃO 2.0
+
+1. O projeto em PDF (enviado junto) e o plano completo de producao. Na versao PDF completa, este ZIP tambem esta embutido como anexo para leitores que suportem anexos PDF.
+2. Este ZIP contem scripts Luau abertos e instalador para Command Bar. Execute apenas numa COPIA DE TESTE da experiencia no Roblox Studio, em MODO EDICAO.
+3. Leia README.md e docs/MELHORIAS_V02.md. Abra INSTALAR_NO_COMMAND_BAR.lua e confira o codigo.
+4. Instale e teste em Play. Verifique o Output e teste PvP com dois jogadores, missoes e recompensa diaria.
+5. Salvamento deve ser testado em experiencia publicada de teste com APIs habilitadas; ainda nao existe session locking. Nao monetize antes de reforcar seguranca e persistencia.
+6. O combate ainda e simulado por rodadas: ha RELATORIO TEXTUAL, nao animacoes ou golpes controlados. O PDF descreve o jogo v2.0 planejado, nao implementado.
+
+Documentos oficiais:
+https://create.roblox.com/docs/characters/appearance
+https://create.roblox.com/docs/cloud-services/data-stores
+https://create.roblox.com/docs/scripting/security/client-server-boundary

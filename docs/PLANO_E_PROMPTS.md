@@ -1,3 +1,5 @@
+> **HISTÓRICO — DESCONTINUADO EM 17/12/2026.** O projeto ativo é TRAIN YOUR MINI-ME. Consulte [MINI_ME_ROADMAP.md](MINI_ME_ROADMAP.md). Não executar as missões PIG.
+
 # Murilo Studio — ROUBE UM PIG!
 ## Plano de produto, colaboração, desenvolvimento e monetização
 **Versão:** 0.1 | **Data:** 15/12/2026 | **Status:** planejamento; repositório público criado, jogo ainda não implementado.
