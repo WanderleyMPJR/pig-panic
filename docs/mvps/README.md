@@ -17,6 +17,9 @@ Miniatura do avatar acompanha o jogador; treino de quatro atributos, cinco class
 
 Versão 0.2.1 é rótulo interno de infraestrutura proposto, não tag criada. F3 é o primeiro MVP completo de experiência; F4 é expansão e F5 beta. F6 não é um MVP mínimo, é lançamento condicionado. Nenhuma data ou gasto está comprometido.
 
+## Roteiros de execução detalhados
+- [F0 / MINI-002 — primeira sessão, mapa, regras, ledger, tarefas e matriz QA](F0-MVP-02-ROTEIRO.md) (#35). Só planejamento: nenhuma execução.
+
 ## Dois gates que nunca se confundem
 **P — aprovação de planejamento**: escopo definido, contratualização dos sistemas, dependências coerentes, passos executáveis, testes observáveis, riscos, fora de escopo, revisão registrada no PR. Pode ser feito inteiramente sem Studio. Status inicial de todos os planos: revisão documental proposta para decisão em #33/PR correspondente.
 **E — aprovação de execução**: branch da issue, testes materiais no Studio DEV, resultados e artefatos, evidência com commit, decisão de aceite e regressão; bloqueios críticos corrigidos. Não marcar E aprovado só porque P foi integrado. Ações de publicação, compras reais, permissões e divisão de receitas exigem autorização específica posterior.
