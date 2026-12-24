@@ -16,6 +16,9 @@ Loop: criar → treinar → batalhar → desbloquear → personalizar.
 
 Propostas de Robux (não configuradas): VIP visual 99, emotes 39, skin de classe 79, trilha 59, tema quarto 149. Nenhum preço é final; manter VIP_PASS_ID = 0 até aprovação e testes. Cosméticos conhecidos e opcionais. Não publicar nem habilitar compras reais até fase 6.
 
+## Planejamento sem Studio
+Em 24/12/2026 o responsável definiu a etapa exclusivamente documental (#33). Consulte o [índice dos planos de cada MVP](mvps/README.md), com sequência de execução, dependências, regras iniciais, casos de teste e gate documental separado do gate de execução. A aprovação dos planos não significa implementação, validação no jogo ou autorização de lançamento. #19 concluída; #20–#31 pendentes.
+
 ## Fases e dependências
 | Fase | Meta | Gate |
 |---|---|---|

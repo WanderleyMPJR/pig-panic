@@ -9,6 +9,8 @@ Baseline de código v0.2 importada do projeto fornecido; revisão estática feit
 
 ## Leia primeiro
 - [Roadmap e especificação atual](docs/MINI_ME_ROADMAP.md)
+- [Planos detalhados dos MVPs e gates de aprovação](docs/mvps/README.md)
+- [Ficha de evidência futura de testes](docs/mvps/EVIDENCIAS.md)
 - [Auditoria técnica e checklist de teste](docs/MINI_ME_AUDITORIA_V02.md)
 - [AGENTS.md](AGENTS.md)
 - [Backlog MINI](https://github.com/WanderleyMPJR/pig-panic/issues?q=is%3Aissue+MINI-)
@@ -23,4 +25,4 @@ Baseline de código v0.2 importada do projeto fornecido; revisão estática feit
 - docs/baseline-v02/: documentos originais do pacote.
 
 ## Primeira missão
-Revisar PR de migração da equipe, depois validar baseline no Studio DEV com 2 clientes. Sem promoção de código a main sem aprovação; sem vendas reais até persistência e beta aprovadas.
+Migração #19 integrada no PR #32. Em 24/12/2026 o responsável definiu planejamento sem Studio: preparar e revisar os planos dos MVPs (#33), sem alterar o código ou simular testes. Depois, com Studio disponível, iniciar #20 (baseline DEV com dois clientes). As issues #20–#31 permanecem abertas até implementação e evidência. Sem publicação, compras ou permissões sem autorização específica.
