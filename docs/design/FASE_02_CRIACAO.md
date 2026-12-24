@@ -1,13 +1,14 @@
 # Fase de design 02 — Criação dos Mini-Mes
-## Decisões confirmadas em 24/12/2026
-- Aparência: mistura de Chibi e Roblox clássico, baseada no avatar, com evolução visual.
-- Raridades: sistema misto gratuito, evolução e sorteios gratuitos; sem sorteios pagos.
-- Limite: três Mini-Mes por jogador.
-- Controle: jogador controla diretamente o Mini-Me durante batalhas.
-- Atributos iniciais propostos pelo responsável: força 20, velocidade 4, inteligência 14, defesa 6 (total 44); sujeitos a testes de balanceamento.
+Aprovada em 24/12/2026, exclusivamente como planejamento.
 
-## Propostas ainda pendentes de aprovação
-Câmara Dimensional, nome e escolha de classe no tutorial; primeiro clone gratuito e custos atuais 250/750 moedas preservados. Raridades Comum, Incomum, Raro, Épico, Lendário, Mítico, Divino, Secreto; probabilidades sugeridas 40/25/17/10/5/2/0,9/0,1%. Estágios visuais N1–9, N10–24, N25–39, N40–50. Avatar na cidade, um Mini-Me ativo por batalha, controles PC e mobile. Raridade não deve gerar vantagem competitiva paga. Definir regras de sorteio, progressão e balanceamento antes da implementação.
+- Aparência: Chibi + Roblox clássico, baseada no avatar, com evolução visual.
+- Câmara Dimensional cria o primeiro Mini-Me gratuito; nome e classe no tutorial.
+- Limite de três Mini-Mes, um ativo por batalha; controle direto do Mini-Me em combate, avatar na cidade.
+- Atributos iniciais: força 5, velocidade 5, inteligência 5, defesa 5 (total 20); substitui 20/4/14/6.
+- Estágios visuais: Iniciante N1–9, Desperto N10–24, Ascendido N25–39, Supremo N40–50.
+- Raridade por evolução e sorteio: Comum 40%, Incomum 25%, Raro 17%, Épico 10%, Lendário 5%, Mítico 2%, Divino 0,9%, Secreto 0,1% (100%). Aparência e poderes especiais equilibrados; sem vantagem competitiva paga.
+- Monetização desejada: sorteios gratuitos, compra direta com Robux e sorteios pagos apenas para usuários elegíveis e se permitidos pelas regras vigentes. Esta última modalidade diverge da proibição vigente em AGENTS.md e roadmap; registrar como proposta de mudança de política condicionada à revisão explícita das regras, elegibilidade via PolicyService, divulgação de probabilidades reais e aprovação técnica antes de qualquer implementação. Nenhuma compra habilitada. Alternativa gratuita acessível e poderes equivalentes em competição.
+- Custos baseline de segundo/terceiro clone 250/750 moedas preservados; preços Robux não definidos.
 
 ## Integração
-Fase documental; não modifica baseline, código, roadmap técnico ou gates. Controle direto em batalha requer revisão futura da especificação MINI-005. Sem testes Studio. Próxima fase: classes e habilidades após fechamento das propostas pendentes.
+Sem alteração de código ou testes Studio. Revisar MINI-005 para controle direto e MINI-012 para eventual mudança de política de monetização; gates existentes permanecem. Próxima fase de design: classes e habilidades.
