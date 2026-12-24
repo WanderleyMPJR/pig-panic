@@ -1,6 +1,8 @@
 # F0 · MVP 0.2 — Reproduzir o protótipo
 Issue #20 (P0), depende de #19 concluída. Planejamento apenas, execução não iniciada.
 
+**Roteiro operacional da primeira sessão:** [MVP 0.2 — jornada, mapa, ledger de economia, tarefas e testes reproduzíveis](F0-MVP-02-ROTEIRO.md). Complemento documental #35.
+
 ## Entrega
 Ambiente DEV descartável e isolado; demonstrar baseline importada e identificar falhas reais. Não consertar a arquitetura no mesmo escopo: abrir bug/tarefas F1; nenhuma publicação pública, dinheiro real ou uso de dados de produção.
 
