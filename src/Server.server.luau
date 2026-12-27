@@ -1269,59 +1269,110 @@ local function woodlandGate(center: Vector3)
     glow.Transparency=0.4
 end
 woodlandGate(Config.ARENA_PVE_POS+Vector3.new(0,0.5,4))
-part("Bosque solo",Vector3.new(220,2,220),FOREST-Vector3.new(0,1,0),Color3.fromRGB(83,132,65),Enum.Material.Grass)
+-- Raised opaque ground prevents the original baseplate from showing through.
+part("Bosque solo",Vector3.new(220,4,220),FOREST+Vector3.new(0,-1.65,0),Color3.fromRGB(67,105,49),Enum.Material.Grass)
 for _,side in ipairs({-1,1}) do
-    boundary("Bosque limite",Vector3.new(2,80,220),FOREST+Vector3.new(side*110,39,0))
-    boundary("Bosque limite",Vector3.new(220,80,2),FOREST+Vector3.new(0,39,side*110))
+    boundary("Bosque limite",Vector3.new(2,100,220),FOREST+Vector3.new(side*110,49,0))
+    boundary("Bosque limite",Vector3.new(220,100,2),FOREST+Vector3.new(0,49,side*110))
+    part("Encosta florestal",Vector3.new(12,38,232),FOREST+Vector3.new(side*115,18,0),Color3.fromRGB(42,66,39),Enum.Material.Slate)
+    part("Encosta florestal",Vector3.new(232,38,12),FOREST+Vector3.new(0,18,side*115),Color3.fromRGB(42,66,39),Enum.Material.Slate)
 end
 local forestRng=Random.new(701)
 for i=-5,5 do
-    decor("Trilha bosque",Vector3.new(13,0.15,20),FOREST+Vector3.new(0,0.08,i*18),Color3.fromRGB(153,128,89),Enum.Material.Ground)
+    decor("Trilha bosque",Vector3.new(13,0.15,20),FOREST+Vector3.new(0,0.43,i*18),Color3.fromRGB(153,128,89),Enum.Material.Ground)
 end
 for _,z in ipairs({-48,12,65}) do
-    decor("Clareira trilha",Vector3.new(100,0.12,9),FOREST+Vector3.new(0,0.07,z),Color3.fromRGB(153,128,89),Enum.Material.Ground)
+    decor("Clareira trilha",Vector3.new(100,0.12,9),FOREST+Vector3.new(0,0.43,z),Color3.fromRGB(153,128,89),Enum.Material.Ground)
 end
-local function woodlandTree(x,z)
-    local h=forestRng:NextNumber(9,17)
-    local w=forestRng:NextNumber(1.5,2.8)
-    part("Bosque tronco",Vector3.new(w,h,w),FOREST+Vector3.new(x,h/2,z),Color3.fromRGB(102,72,43),Enum.Material.Wood)
-    for j=1,5 do
-        local leaf=decor("Bosque copa",Vector3.new(8,6,8),FOREST+Vector3.new(x+forestRng:NextNumber(-3,3),h+j*0.7,z+forestRng:NextNumber(-3,3)),Color3.fromRGB(35+j*9,93+j*10,44+j*4),Enum.Material.Grass)
-        leaf.Shape=Enum.PartType.Ball
+local function woodlandTree(x,z,scale)
+    local h=forestRng:NextNumber(25,36)*scale
+    local w=2.2*scale
+    part("Pinheiro tronco",Vector3.new(w,h*0.8,w),FOREST+Vector3.new(x,h*0.4,z),Color3.fromRGB(83,59,39),Enum.Material.Wood)
+    -- Four tapered crowns built from wedge pairs, forming a stylized conifer.
+    for j=1,4 do
+        local radius=(8.5-j*1.35)*scale
+        local tierH=h*0.29
+        local y=h*(0.29+j*0.14)
+        local color=Color3.fromRGB(25+j*7,65+j*9,39+j*5)
+        for k=0,3 do
+            local wedge=Instance.new("WedgePart")
+            wedge.Name="Pinheiro folhagem"
+            wedge.Anchored=true; wedge.CanCollide=false; wedge.CanTouch=false; wedge.CanQuery=false
+            wedge.Size=Vector3.new(radius*1.42,tierH,radius)
+            wedge.Color=color; wedge.Material=Enum.Material.Grass
+            local angle=k*math.pi/2
+            wedge.CFrame=CFrame.new(FOREST+Vector3.new(x,y,z))*CFrame.Angles(0,angle,0)*CFrame.new(0,0,-radius/2)
+            wedge.Parent=worldFolder
+        end
     end
 end
-for i=-96,96,12 do
+for i=-100,100,10 do
     for _,side in ipairs({-1,1}) do
-        woodlandTree(side*101,i)
-        woodlandTree(i,side*101)
+        woodlandTree(side*101,i,1)
+        woodlandTree(i,side*101,1)
+        if i%20==0 then
+            woodlandTree(side*110,i+4,1.25)
+            woodlandTree(i+4,side*110,1.25)
+        end
     end
 end
-for i=1,28 do
-    local x=forestRng:NextNumber(64,89)*(i%2==0 and 1 or -1)
-    woodlandTree(x,forestRng:NextNumber(-85,85))
+for i=1,36 do
+    local x=forestRng:NextNumber(62,89)*(i%2==0 and 1 or -1)
+    woodlandTree(x,forestRng:NextNumber(-85,85),0.85)
 end
-for i=1,65 do
-    local x=forestRng:NextNumber(60,96)*(i%2==0 and 1 or -1)
+for i=1,90 do
+    local x=forestRng:NextNumber(55,96)*(i%2==0 and 1 or -1)
     local z=forestRng:NextNumber(-92,92)
-    local bush=decor("Arbusto",Vector3.new(4,2.5,4),FOREST+Vector3.new(x,1,z),Color3.fromRGB(53,114,53),Enum.Material.Grass)
+    local bush=decor("Arbusto",Vector3.new(4,2.5,4),FOREST+Vector3.new(x,1.5,z),Color3.fromRGB(43,96,44),Enum.Material.Grass)
     bush.Shape=Enum.PartType.Ball
     if i%4==0 then
-        local rock=part("Rocha",Vector3.new(5,2,4),FOREST+Vector3.new(x,1,z+4),Color3.fromRGB(111,119,109),Enum.Material.Rock)
+        local rock=part("Rocha musgosa",Vector3.new(5,2,4),FOREST+Vector3.new(x,1.3,z+4),Color3.fromRGB(92,106,87),Enum.Material.Rock)
         rock.Shape=Enum.PartType.Ball
     end
 end
-local pond=decor("Lago ornamental",Vector3.new(0.3,30,23),FOREST+Vector3.new(-36,0.2,86),Color3.fromRGB(54,155,183),Enum.Material.Glass)
-pond.Shape=Enum.PartType.Cylinder
-pond.Orientation=Vector3.new(0,0,90)
-pond.Transparency=0.18
-for i=1,10 do
-    local angle=i*math.pi*2/10
-    local rock=decor("Margem lago",Vector3.new(4,1.4,4),FOREST+Vector3.new(-36+math.cos(angle)*15,0.7,86+math.sin(angle)*11),Color3.fromRGB(120,125,113),Enum.Material.Rock)
-    rock.Shape=Enum.PartType.Ball
+-- Raised lake basin with a continuous opaque water surface.
+local lakeCenter=FOREST+Vector3.new(-35,0,82)
+local function lakeDisc(name,diameter,depth,y,color,material)
+    local p=part(name,Vector3.new(0.6,diameter,depth),lakeCenter+Vector3.new(0,y,0),color,material)
+    p.Shape=Enum.PartType.Cylinder; p.Orientation=Vector3.new(0,0,90)
+    return p
 end
-for _,x in ipairs({-80,80}) do
-    local hill=decor("Colina bosque",Vector3.new(23,8,20),FOREST+Vector3.new(x,0,78),Color3.fromRGB(77,123,62),Enum.Material.Grass)
-    hill.Shape=Enum.PartType.Ball
+lakeDisc("Margem arenosa",60,39,0.5,Color3.fromRGB(166,151,103),Enum.Material.Sand)
+local water=lakeDisc("Agua lago",53,33,0.83,Color3.fromRGB(38,121,141),Enum.Material.SmoothPlastic)
+water.Reflectance=0.12
+for i=1,24 do
+    local angle=i*math.pi*2/24
+    local pos=lakeCenter+Vector3.new(math.cos(angle)*29,1,math.sin(angle)*18)
+    local rock=decor("Margem lago",Vector3.new(3.5,1.6,3),pos,Color3.fromRGB(104,115,100),Enum.Material.Rock)
+    rock.Shape=Enum.PartType.Ball
+    if i%3==0 then
+        for j=1,3 do
+            local reed=decor("Junco",Vector3.new(0.18,2+j*0.3,0.18),pos+Vector3.new(j*0.35,1,0),Color3.fromRGB(72,113,46),Enum.Material.Grass)
+            reed.Orientation=Vector3.new(0,0,j*5-10)
+        end
+    end
+end
+for i=1,12 do
+    local x=forestRng:NextNumber(-18,18)
+    local z=forestRng:NextNumber(-9,9)
+    local lily=decor("Vitoria regia",Vector3.new(0.12,2.1,2.1),lakeCenter+Vector3.new(x,1.18,z),Color3.fromRGB(70,141,67),Enum.Material.Grass)
+    lily.Shape=Enum.PartType.Cylinder; lily.Orientation=Vector3.new(0,0,90)
+end
+for i=1,28 do
+    local x=forestRng:NextNumber(17,52)*(i%2==0 and 1 or -1)
+    local z=forestRng:NextNumber(-78,55)
+    local pos=FOREST+Vector3.new(x,0.4,z)
+    decor("Cogumelo haste",Vector3.new(0.25,0.8,0.25),pos+Vector3.new(0,0.4,0),Color3.fromRGB(220,204,168))
+    local cap=decor("Cogumelo copa",Vector3.new(1.1,0.45,1.1),pos+Vector3.new(0,0.9,0),Color3.fromRGB(184,86,53))
+    cap.Shape=Enum.PartType.Ball
+end
+for _,z in ipairs({-70,-20,35,70}) do
+    for _,side in ipairs({-1,1}) do
+        local pos=FOREST+Vector3.new(side*9,0.4,z)
+        part("Poste madeira",Vector3.new(0.45,4,0.45),pos+Vector3.new(0,2,0),Color3.fromRGB(86,61,39),Enum.Material.Wood)
+        local lamp=decor("Lanterna bosque",Vector3.new(0.85,0.85,0.85),pos+Vector3.new(0,4.1,0),Color3.fromRGB(255,194,100),Enum.Material.Neon)
+        local light=Instance.new("PointLight"); light.Color=lamp.Color; light.Range=12; light.Brightness=0.7; light.Parent=lamp
+    end
 end
 local back=part("Retorno cidade",Vector3.new(10,0.5,8),FOREST+Vector3.new(0,0.25,-95),Color3.fromRGB(75,113,95),Enum.Material.Slate)
 woodlandGate(FOREST+Vector3.new(0,0.5,-98))
