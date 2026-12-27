@@ -314,6 +314,48 @@ end
 
 local trainingPose: {[Player]: any} = {}
 local occupiedEquipment: {[string]: Player} = {}
+local treadmillBelts: {[string]: {BasePart}} = {}
+local function clearTraining(player: Player, pose: any)
+    if trainingPose[player] ~= pose then return end
+    trainingPose[player]=nil
+    occupiedEquipment[pose.key]=nil
+    busy[player]=nil
+    if pose.weights then pose.weights:Destroy() end
+    for _,stripe in ipairs(treadmillBelts[pose.key] or {}) do
+        local origin=stripe:GetAttribute("BeltOrigin")
+        if typeof(origin)=="Vector3" then stripe.Position=origin end
+    end
+end
+local function attachWeights(model: Model, index: number): Folder
+    local folder=Instance.new("Folder")
+    folder.Name="TrainingWeights"
+    folder.Parent=model
+    for _,name in ipairs({"LeftHand","RightHand"}) do
+        local hand=model:FindFirstChild(name,true)
+        if hand and hand:IsA("BasePart") then
+            for _,offset in ipairs({-0.38,0,0.38}) do
+                local p=Instance.new("Part")
+                p.Name="TrainingDumbbell"
+                p.Shape=Enum.PartType.Cylinder
+                local diameter=0.42+index*0.055
+                p.Size=offset==0 and Vector3.new(0.65,0.12,0.12) or Vector3.new(0.19,diameter,diameter)
+                p.Color=offset==0 and Color3.fromRGB(150,160,170) or Color3.fromRGB(35,40,48)
+                p.Material=Enum.Material.Metal
+                p.CanCollide=false
+                p.CanTouch=false
+                p.CanQuery=false
+                p.Massless=true
+                p.CFrame=hand.CFrame*CFrame.new(offset, -hand.Size.Y*0.35, -hand.Size.Z*0.45)
+                p.Parent=folder
+                local weld=Instance.new("WeldConstraint")
+                weld.Part0=hand
+                weld.Part1=p
+                weld.Parent=p
+            end
+        end
+    end
+    return folder
+end
 local function train(player: Player, attribute: string, tierIndex: number?)
     local t = Config.TRAININGS[attribute]
     local d = profiles[player]
@@ -333,13 +375,13 @@ local function train(player: Player, attribute: string, tierIndex: number?)
     if not model or not model.Parent then return end
     occupiedEquipment[key]=player
     busy[player]=true
-    trainingPose[player]={model=model,position=position,attribute=attribute,start=os.clock()}
+    local pose={model=model,position=position,attribute=attribute,start=os.clock(),key=key,index=index,active=d.Active,weights=attribute=="Strength" and attachWeights(model,index) or nil}
+    trainingPose[player]=pose
     push(player,"Treinando "..t.label.." por 5 segundos...")
     task.delay(5,function()
-    occupiedEquipment[key]=nil
-    trainingPose[player]=nil
-    busy[player]=nil
-    if profiles[player]~=d or player.Parent~=Players then return end
+    if trainingPose[player]~=pose then return end
+    clearTraining(player,pose)
+    if profiles[player]~=d or player.Parent~=Players or not model.Parent or d.Active~=pose.active then return end
     if not within(player,position,Config.TRAIN_DISTANCE) then push(player,"Treino cancelado: voce se afastou."); return end
     local mini = getMini(player)
     local before=mini[attribute]
@@ -1120,8 +1162,12 @@ for stat,t in pairs(Config.TRAININGS) do
         if stat=="Speed" then
             eq("base",0,1.1,0,5,0.8,8,steel)
             eq("correia",0,1.58,0,4,0.18,7,rubber)
+            local stripes: {BasePart}={}
+            treadmillBelts[stat..":"..index]=stripes
             for i=0,7 do
-                eq("faixa",0,1.69,-3.15+i*0.9,3.8,0.04,0.08,steel)
+                local stripe=eq("faixa",0,1.69,-3.15+i*0.9,3.8,0.04,0.08,steel)
+                stripe:SetAttribute("BeltOrigin",stripe.Position)
+                table.insert(stripes,stripe)
             end
             for _,dx in ipairs({-2.2,2.2}) do
                 eq("suporte",dx,3,3.5,0.4,3.5,0.4,steel)
@@ -1229,6 +1275,7 @@ Players.PlayerAdded:Connect(function(player)
 end)
 Players.PlayerRemoving:Connect(function(player)
     for i = #pvpQueue, 1, -1 do if pvpQueue[i] == player then table.remove(pvpQueue, i) end end
+    if trainingPose[player] then clearTraining(player,trainingPose[player]) end
     save(player)
     if followers[player] then for _, f in ipairs(followers[player]) do f:Destroy() end end
     if avatarTemplates[player] then avatarTemplates[player]:Destroy() end
@@ -1252,6 +1299,17 @@ end)
 -- Follow em passos discretos para nao abusar da rede/CPU.
 local tickAccumulator = 0
 RunService.Heartbeat:Connect(function(dt)
+    for player,pose in pairs(trainingPose) do
+        local humanoid=player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+        if not pose.model.Parent or not humanoid or humanoid.Health<=0 or not within(player,pose.position,Config.TRAIN_DISTANCE) then
+            clearTraining(player,pose)
+            if profiles[player] then push(player,"Treino cancelado.") end
+        else
+            for i,stripe in ipairs(treadmillBelts[pose.key] or {}) do
+                stripe.Position=Vector3.new(pose.position.X,1.69,pose.position.Z-3.5+((i-1)*0.875-(os.clock()-pose.start)*(3+pose.index))%7)
+            end
+        end
+    end
     tickAccumulator += dt
     if tickAccumulator < 0.12 then return end
     tickAccumulator = 0
@@ -1266,13 +1324,18 @@ RunService.Heartbeat:Connect(function(dt)
                     if pose and pose.model==model then
                         local elapsed=os.clock()-pose.start
                         local y=pose.attribute=="Speed" and 3.1 or 2.1
-                        destination=CFrame.new(pose.position.X,y+math.abs(math.sin(elapsed*9))*0.18,pose.position.Z)*CFrame.Angles(0,math.pi,0)
+                        local z=pose.position.Z
+                        if pose.attribute=="Strength" then z-=2.8 elseif pose.attribute=="Defense" or pose.attribute=="Intelligence" then z-=1.5 end
+                        destination=CFrame.new(pose.position.X,y+math.abs(math.sin(elapsed*9))*0.18,z)*CFrame.Angles(0,math.pi,0)
                         for _,joint in ipairs(model:GetDescendants()) do
                             if joint:IsA("Motor6D") then
                                 local angle=0
                                 if pose.attribute=="Speed" then
                                     if joint.Name=="LeftHip" or joint.Name=="RightShoulder" then angle=math.sin(elapsed*9)*0.65 elseif joint.Name=="RightHip" or joint.Name=="LeftShoulder" then angle=-math.sin(elapsed*9)*0.65 end
-                                elseif pose.attribute=="Strength" and (joint.Name=="LeftElbow" or joint.Name=="RightElbow") then angle=-0.7-0.65*math.sin(elapsed*4) end
+                                elseif pose.attribute=="Strength" and (joint.Name=="LeftElbow" or joint.Name=="RightElbow") then angle=-0.7-0.65*math.sin(elapsed*4)
+                                elseif pose.attribute=="Defense" then
+                                    if joint.Name=="LeftShoulder" then angle=-0.8-0.65*math.sin(elapsed*7) elseif joint.Name=="RightShoulder" then angle=-0.8+0.65*math.sin(elapsed*7) end
+                                elseif pose.attribute=="Intelligence" and (joint.Name=="LeftShoulder" or joint.Name=="RightShoulder") then angle=-0.6+0.12*math.sin(elapsed*8) end
                                 if joint:GetAttribute("TrainBase")==nil then joint:SetAttribute("TrainBase",joint.C0) end
                                 joint.C0=joint:GetAttribute("TrainBase")*CFrame.Angles(angle,0,0)
                             end
