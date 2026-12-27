@@ -35,6 +35,24 @@ Config.TRAININGS = {
     Intelligence = { label = "INTELIGÊNCIA", position = Vector3.new(6, 2, 70), color = Color3.fromRGB(157, 125, 255) },
     Defense = { label = "DEFESA",       position = Vector3.new(36, 2, 70), color = Color3.fromRGB(75, 181, 255) },
 }
+Config.TRAIN_TIERS = {
+    {label="Iniciante", rebirths=0, xp=1, stat=1},
+    {label="Bronze", rebirths=1, xp=1.5, stat=2},
+    {label="Prata", rebirths=3, xp=2, stat=3},
+    {label="Ouro", rebirths=5, xp=3, stat=5},
+    {label="Diamante", rebirths=10, xp=5, stat=8},
+    {label="Lendario", rebirths=20, xp=10, stat=15},
+}
+Config.EQUIPMENT_NAMES = {
+    Strength={"Halteres","Supino","Leg press","Pesos gigantes","Pesos gravitacionais","Maquina gravitacional"},
+    Speed={"Esteira basica","Esteira avancada","Pista de corrida","Esteira turbo","Camara supersonica","Simulador hiperveloz"},
+    Defense={"Saco de pancada","Boneco","Robo de treino","Robo de combate","Campo de impacto","Camara de resistencia"},
+    Intelligence={"Computador","Simulador","Supercomputador","Holograma","Camara neural","Nucleo quantico"},
+}
+function Config.EquipmentPosition(attribute:string,tier:number):Vector3
+    local t=Config.TRAININGS[attribute]
+    return t.position+Vector3.new(((tier-1)%3-1)*8,0, tier<=3 and -8 or 8)
+end
 Config.ARENA_PVE_POS = Vector3.new(42, 2, -85)
 Config.ARENA_PVP_POS = Vector3.new(68, 2, -85)
 Config.LAB_POS = Vector3.new(-52, 2, -85)
