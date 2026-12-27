@@ -414,7 +414,7 @@ task.spawn(function()
                 effect.Contrast=0.08
                 effect.Saturation=-0.12
                 effect.Enabled=true
-                activeTween=tweenService:Create(lighting,TweenInfo.new(0.5),{Brightness=1.1,Ambient=Color3.fromRGB(48,57,81),OutdoorAmbient=Color3.fromRGB(65,78,108),ExposureCompensation=-0.25,FogColor=Color3.fromRGB(26,39,60),FogStart=65,FogEnd=170})
+                activeTween=tweenService:Create(lighting,TweenInfo.new(0.5),{Brightness=1.6,Ambient=Color3.fromRGB(85,94,116),OutdoorAmbient=Color3.fromRGB(95,108,138),ExposureCompensation=0,FogColor=Color3.fromRGB(26,39,60),FogStart=65,FogEnd=170})
                 activeTween:Play()
             elseif saved then
                 for key,value in pairs(saved) do lighting[key]=value end

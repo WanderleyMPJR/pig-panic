@@ -1382,6 +1382,20 @@ for _,offset in ipairs({Vector3.new(-63,0,82),Vector3.new(-8,0,82),Vector3.new(-
     local light=Instance.new("PointLight")
     light.Color=lamp.Color; light.Range=23; light.Brightness=2; light.Shadows=true; light.Parent=lamp
 end
+-- Invisible soft fill over future NPC clearings; no visible lamp props.
+for _,z in ipairs({-48,12,65}) do
+    for _,x in ipairs({-32,32}) do
+        local anchor=decor("Luz ambiente clareira",Vector3.new(0.2,0.2,0.2),FOREST+Vector3.new(x,10,z),Color3.new(1,1,1))
+        anchor.Transparency=1
+        anchor.CastShadow=false
+        local fill=Instance.new("PointLight")
+        fill.Color=Color3.fromRGB(255,218,166)
+        fill.Range=36
+        fill.Brightness=1.5
+        fill.Shadows=false
+        fill.Parent=anchor
+    end
+end
 local back=part("Retorno cidade",Vector3.new(10,0.5,8),FOREST+Vector3.new(0,0.25,-95),Color3.fromRGB(75,113,95),Enum.Material.Slate)
 woodlandGate(FOREST+Vector3.new(0,0.5,-98))
 sign(back,"VOLTAR A CIDADE")
