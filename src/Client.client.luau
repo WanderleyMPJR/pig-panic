@@ -17,9 +17,9 @@ gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 gui.Parent = player:WaitForChild("PlayerGui")
 
 local main = Instance.new("Frame")
-main.Size = UDim2.fromOffset(370, 650)
-main.Position = UDim2.fromOffset(15, 20)
-main.BackgroundColor3 = Color3.fromRGB(20, 27, 47)
+main.Size = UDim2.fromOffset(340, 590)
+main.Position = UDim2.fromOffset(12, 12)
+main.BackgroundColor3 = Color3.fromRGB(12, 18, 34)
 main.BorderSizePixel = 0
 main.Parent = gui
 local scale = Instance.new("UIScale")
@@ -28,7 +28,7 @@ local function resize()
     local camera = workspace.CurrentCamera
     if camera then
         local size = camera.ViewportSize
-        scale.Scale = math.clamp(math.min(size.X/1000, size.Y/780), 0.52, 1)
+        scale.Scale = math.clamp(math.min(size.X/1050, (size.Y-90)/590), 0.35, 1)
     end
 end
 resize()
@@ -50,6 +50,7 @@ padding.Parent = main
 
 local vertical = Instance.new("UIListLayout")
 vertical.FillDirection = Enum.FillDirection.Vertical
+vertical.SortOrder = Enum.SortOrder.LayoutOrder
 vertical.Padding = UDim.new(0, 7)
 vertical.Parent = main
 
@@ -68,6 +69,7 @@ end
 local header = Instance.new("Frame")
 header.Size = UDim2.new(1, 0, 0, 42)
 header.BackgroundTransparency = 1
+header.LayoutOrder = 1
 header.Parent = main
 local heading = label("👶 TRAIN YOUR MINI-ME", 40, Enum.Font.GothamBlack)
 heading.TextSize = 21
@@ -94,16 +96,24 @@ scroll.ScrollBarThickness = 5
 scroll.ScrollBarImageColor3 = Color3.fromRGB(134, 154, 222)
 scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
 scroll.CanvasSize = UDim2.new(0, 0, 0, 0)
+scroll.LayoutOrder = 2
 scroll.Parent = main
 local content = Instance.new("UIListLayout")
 content.SortOrder = Enum.SortOrder.LayoutOrder
 content.Padding = UDim.new(0, 7)
 content.Parent = scroll
 
+local order = 0
+local function append(item: GuiObject)
+    order += 1
+    item.LayoutOrder = order
+    item.Parent = scroll
+end
+
 local function addText(text: string, height: number, color: Color3?): TextLabel
     local l = label(text, height, nil, color)
     l.TextSize = 15
-    l.Parent = scroll
+    append(l)
     return l
 end
 local function title(text: string): TextLabel
@@ -119,10 +129,15 @@ local function button(text: string, background: Color3, callback: () -> ()): Tex
     b.Font = Enum.Font.GothamBold
     b.TextSize = 15
     b.TextColor3 = Color3.new(1, 1, 1)
-    b.BackgroundColor3 = background
+    b.BackgroundColor3 = background:Lerp(Color3.fromRGB(15, 22, 40), 0.48)
+    b.BorderSizePixel = 0
+    local edge = Instance.new("UIStroke")
+    edge.Color = background:Lerp(Color3.new(1, 1, 1), 0.25)
+    edge.Transparency = 0.35
+    edge.Parent = b
     b.Size = UDim2.new(1, -5, 0, 39)
     b.AutoButtonColor = true
-    b.Parent = scroll
+    append(b)
     local c = Instance.new("UICorner")
     c.CornerRadius = UDim.new(0, 10)
     c.Parent = b
@@ -131,7 +146,25 @@ local function button(text: string, background: Color3, callback: () -> ()): Tex
 end
 local info = addText("Carregando seu Mini-Me...", 66)
 info.TextSize = 15
+local xpTrack = Instance.new("Frame")
+xpTrack.Size = UDim2.new(1, -5, 0, 12)
+xpTrack.BackgroundColor3 = Color3.fromRGB(38, 48, 76)
+xpTrack.BorderSizePixel = 0
+xpTrack.ClipsDescendants = true
+append(xpTrack)
+local trackCorner = Instance.new("UICorner")
+trackCorner.CornerRadius = UDim.new(1, 0)
+trackCorner.Parent = xpTrack
+local xpFill = Instance.new("Frame")
+xpFill.Size = UDim2.fromScale(0, 1)
+xpFill.BackgroundColor3 = Color3.fromRGB(64, 215, 255)
+xpFill.BorderSizePixel = 0
+xpFill.Parent = xpTrack
+local fillCorner = Instance.new("UICorner")
+fillCorner.CornerRadius = UDim.new(1, 0)
+fillCorner.Parent = xpFill
 local stat = addText("", 53, Color3.fromRGB(190, 207, 240))
+local saveStatus = addText("", 32, Color3.fromRGB(255, 215, 132))
 local message = addText("Pressione E nas estações de treino ou use os botões estando perto.", 55, Color3.fromRGB(255, 215, 132))
 message.Font = Enum.Font.GothamBold
 
@@ -204,7 +237,7 @@ local expanded = true
 toggle.Activated:Connect(function()
     expanded = not expanded
     scroll.Visible = expanded
-    main.Size = expanded and UDim2.fromOffset(370, 650) or UDim2.fromOffset(370, 68)
+    main.Size = expanded and UDim2.fromOffset(340, 590) or UDim2.fromOffset(340, 68)
     toggle.Text = expanded and "−" or "+"
 end)
 
@@ -223,6 +256,7 @@ updateRemote.OnClientEvent:Connect(function(action: string, state: any, notifica
     info.Text = string.format("🪙 %d moedas   🏆 %d vitórias   👶 %d/%d Mini-Mes\nAtivo: #%d %s · Nível %d (%d/%d XP)",
         state.Coins, state.Wins, #state.Minis, config.MAX_MINIS,
         state.Active, class and class.label or active.Class, active.Level, active.XP, nextXp)
+    xpFill.Size = UDim2.fromScale(math.clamp(active.XP / math.max(1, nextXp), 0, 1), 1)
     stat.Text = string.format("💪 FOR %d    ⚡ VEL %d\n🧠 INT %d    🛡 DEF %d",
         active.Strength, active.Speed, active.Intelligence, active.Defense)
     for i, b in ipairs(cloneButtons) do
@@ -255,8 +289,7 @@ updateRemote.OnClientEvent:Connect(function(action: string, state: any, notifica
     vipButton.Text = state.VIP and "VIP ativo: brilho dourado" or "Comprar VIP cosmético (preço no Roblox)"
     vipButton.Active = not state.VIP
     if typeof(notification) == "string" and #notification > 0 then message.Text = notification end
-    if not state.SaveEnabled then
-        message.Text = "⚠️ SALVAMENTO OFFLINE: progresso desta sessão não será guardado. Publique o jogo e habilite API Services para testar."
-    end
+    saveStatus.Text = state.SaveEnabled and "Salvamento ativo" or "Modo de teste • progresso temporário"
+    saveStatus.TextColor3 = state.SaveEnabled and Color3.fromRGB(100, 225, 170) or Color3.fromRGB(255, 215, 132)
 end)
 actionRemote:FireServer("RequestState")
