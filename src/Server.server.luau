@@ -571,17 +571,6 @@ ground("Distrito comercial", 85, 70, 52, 24, concrete)
 storefront("LOJA MINI", "MINI COINS / ROBUX", 72, 70, Color3.fromRGB(246,190,91))
 storefront("LOJA DE CRISTAIS", "SOMENTE CRISTAIS", 98, 70, Color3.fromRGB(110,225,255))
 
-for _, x in ipairs({-92, -76, 76, 92}) do
-    for _, z in ipairs({-65, 0, 60}) do
-        part("Poste", Vector3.new(0.8, 7, 0.8), Vector3.new(x, 3.5, z), concrete, Enum.Material.Metal)
-        local lamp = part("Luminaria", Vector3.new(2, 0.6, 2), Vector3.new(x, 7, z), cyan, Enum.Material.Neon)
-        local light = Instance.new("PointLight")
-        light.Color = cyan
-        light.Range = 16
-        light.Brightness = 1
-        light.Parent = lamp
-    end
-end
 for _, x in ipairs({-132, 132}) do
     part("Limite lateral", Vector3.new(1, 3, 240), Vector3.new(x, 1.5, 0), concrete, Enum.Material.Metal)
 end
