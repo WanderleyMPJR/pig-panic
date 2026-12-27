@@ -226,6 +226,14 @@ local newMini = button("+ Criar outro Mini-Me (laboratório)", Color3.fromRGB(18
 end)
 
 buildingPage = "Treino"
+addText("Renascimento: nivel 50 do Mini-Me ativo. Reinicia nivel e atributos desse Mini-Me; conserva moedas e clones.", 68)
+local rebirthArmed=false
+local rebirthButton: TextButton
+rebirthButton=button("Renascimento — nivel 50", Color3.fromRGB(175,129,38), function()
+    if not rebirthArmed then rebirthArmed=true; rebirthButton.Text="Confirmar reinicio do Mini-Me"; return end
+    rebirthArmed=false; rebirthButton.Text="Renascimento — nivel 50"; actionRemote:FireServer("Rebirth")
+end)
+addText("Equipamentos avancados: use E na academia. Requisitos: 0 / 1 / 3 / 5 / 10 / 20 renascimentos.", 58)
 title("TREINAMENTO")
 addText("Fique perto da estação correspondente no mapa. Cada treino: +1 atributo, +12 XP e +5 moedas.", 54)
 for _, data in ipairs({{"Strength", "Treinar FORÇA"}, {"Speed", "Treinar VELOCIDADE"}, {"Intelligence", "Treinar INTELIGÊNCIA"}, {"Defense", "Treinar DEFESA"}}) do
