@@ -503,30 +503,35 @@ local function claimDaily(player: Player)
     push(player, "Recompensa diaria: +" .. tostring(Config.DAILY_LOGIN_REWARD) .. " moedas. Sem sequencia obrigatoria!")
 end
 -- Mundo criado automaticamente ao abrir Play em qualquer Baseplate.
-part("Base", Vector3.new(215, 1, 160), Vector3.new(0, -0.5, 0), Color3.fromRGB(28, 38, 65))
+part("Base", Vector3.new(275, 1, 250), Vector3.new(0, -0.5, 0), Color3.fromRGB(28, 38, 65))
 -- Campus foundation: preserve all existing interaction coordinates.
+local Lighting = game:GetService("Lighting")
+Lighting.ClockTime = 14
+Lighting.Brightness = 2
+Lighting.GlobalShadows = true
+Lighting.OutdoorAmbient = Color3.fromRGB(145,145,145)
 local asphalt = Color3.fromRGB(48, 55, 72)
 local concrete = Color3.fromRGB(104, 117, 140)
 local cyan = Color3.fromRGB(75, 220, 255)
 local function ground(name: string, x: number, z: number, w: number, d: number, color: Color3)
     part(name, Vector3.new(w, 0.12, d), Vector3.new(x, 0.06, z), color, Enum.Material.Concrete)
 end
-ground("Avenida central", 0, 0, 18, 150, asphalt)
-ground("Avenida transversal", 0, 5, 200, 12, asphalt)
-ground("Campus de treinamento", -9, 25, 112, 30, concrete)
-ground("Distrito laboratorio", -52, -44, 42, 36, concrete)
-ground("Distrito PvE", 42, -44, 24, 36, concrete)
-ground("Distrito PvP", 68, -44, 24, 36, concrete)
+ground("Avenida central", 0, 0, 18, 240, asphalt)
+ground("Avenida transversal", 0, 0, 260, 12, asphalt)
+ground("Campus de treinamento", -9, 70, 112, 30, concrete)
+ground("Distrito laboratorio", -52, -85, 42, 36, concrete)
+ground("Distrito PvE", 42, -85, 24, 36, concrete)
+ground("Distrito PvP", 68, -85, 24, 36, concrete)
 local function portal(name: string, x: number, z: number, width: number, accent: Color3)
     for _, side in ipairs({-1, 1}) do
         part(name .. " coluna", Vector3.new(1.5, 8, 1.5), Vector3.new(x + side * width/2, 4, z), concrete, Enum.Material.Metal)
     end
     part(name .. " arco", Vector3.new(width+1.5, 1, 1.5), Vector3.new(x, 8, z), accent, Enum.Material.Metal)
 end
-portal("Laboratorio", -52, -25, 20, Color3.fromRGB(246,190,91))
-portal("Academia", -9, 12, 20, cyan)
-portal("Arena PvE", 42, -25, 18, Color3.fromRGB(255,119,130))
-portal("Arena PvP", 68, -25, 18, Color3.fromRGB(168,122,249))
+portal("Laboratorio", -52, -66, 20, Color3.fromRGB(246,190,91))
+portal("Academia", -9, 52, 20, cyan)
+portal("Arena PvE", 42, -66, 18, Color3.fromRGB(255,119,130))
+portal("Arena PvP", 68, -66, 18, Color3.fromRGB(168,122,249))
 -- Commercial district: visual storefronts only; no purchases or currency changes.
 local function storefront(name: string, subtitle: string, x: number, z: number, accent: Color3)
     ground(name .. " piso", x, z, 24, 18, concrete)
@@ -539,9 +544,9 @@ local function storefront(name: string, subtitle: string, x: number, z: number, 
     local counter = part(name .. " balcao", Vector3.new(14, 3, 3), Vector3.new(x, 1.5, z+4), accent, Enum.Material.SmoothPlastic)
     sign(counter, name .. "\n" .. subtitle .. " | EM BREVE")
 end
-ground("Distrito comercial", 70, 42, 52, 24, concrete)
-storefront("LOJA MINI", "MINI COINS / ROBUX", 57, 42, Color3.fromRGB(246,190,91))
-storefront("LOJA DE CRISTAIS", "SOMENTE CRISTAIS", 83, 42, Color3.fromRGB(110,225,255))
+ground("Distrito comercial", 85, 70, 52, 24, concrete)
+storefront("LOJA MINI", "MINI COINS / ROBUX", 72, 70, Color3.fromRGB(246,190,91))
+storefront("LOJA DE CRISTAIS", "SOMENTE CRISTAIS", 98, 70, Color3.fromRGB(110,225,255))
 
 for _, x in ipairs({-92, -76, 76, 92}) do
     for _, z in ipairs({-65, 0, 60}) do
@@ -554,17 +559,18 @@ for _, x in ipairs({-92, -76, 76, 92}) do
         light.Parent = lamp
     end
 end
-for _, x in ipairs({-100, 100}) do
-    part("Limite lateral", Vector3.new(1, 3, 150), Vector3.new(x, 1.5, 0), concrete, Enum.Material.Metal)
+for _, x in ipairs({-132, 132}) do
+    part("Limite lateral", Vector3.new(1, 3, 240), Vector3.new(x, 1.5, 0), concrete, Enum.Material.Metal)
 end
-for _, z in ipairs({-75, 75}) do
-    part("Limite frontal", Vector3.new(200, 3, 1), Vector3.new(0, 1.5, z), concrete, Enum.Material.Metal)
+for _, z in ipairs({-120, 120}) do
+    part("Limite frontal", Vector3.new(264, 3, 1), Vector3.new(0, 1.5, z), concrete, Enum.Material.Metal)
 end
 
--- Plaza redesign: restrained stone, landscaping and a central monument.
-local stone = Color3.fromRGB(198, 205, 216)
-local darkStone = Color3.fromRGB(65, 77, 94)
+-- Grand plaza: 80 x 80 studs, central spawn and usable park furniture.
+local stone = Color3.fromRGB(211, 207, 193)
+local darkStone = Color3.fromRGB(59, 72, 83)
 local gold = Color3.fromRGB(185, 151, 87)
+local wood = Color3.fromRGB(135, 91, 54)
 local function plazaPiece(name: string, size: Vector3, pos: Vector3, color: Color3, material: Enum.Material?): Part
     local p = part(name, size, pos, color, material)
     p.CanCollide = false
@@ -572,20 +578,38 @@ local function plazaPiece(name: string, size: Vector3, pos: Vector3, color: Colo
     p.CanQuery = false
     return p
 end
-part("Praca fundacao", Vector3.new(38, 0.3, 29), Vector3.new(0, 0.15, -11), darkStone, Enum.Material.Slate)
-for ix = -4, 4 do
-    for iz = -3, 3 do
-        plazaPiece("Lajota", Vector3.new(3.92, 0.12, 3.92), Vector3.new(ix*4, 0.36, -11+iz*4), (ix+iz)%2==0 and stone or Color3.fromRGB(174,185,199), Enum.Material.Marble)
+local function disc(name: string, x: number, z: number, diameter: number, height: number, y: number, color: Color3, material: Enum.Material): Part
+    local p = part(name, Vector3.new(height,diameter,diameter), Vector3.new(x,y,z), color, material)
+    p.Shape = Enum.PartType.Cylinder
+    p.Orientation = Vector3.new(0,0,90)
+    return p
+end
+part("Praca fundacao", Vector3.new(80,0.3,80), Vector3.new(0,0.15,0), darkStone, Enum.Material.Slate)
+for ix=-5,5 do
+    for iz=-5,5 do
+        plazaPiece("Pavimento", Vector3.new(7.18,0.1,7.18), Vector3.new(ix*7.2,0.35,iz*7.2), (ix+iz)%2==0 and stone or Color3.fromRGB(192,190,181), Enum.Material.Concrete)
     end
 end
-for _, side in ipairs({-1, 1}) do
-    plazaPiece("Friso lateral", Vector3.new(0.35, 0.14, 28), Vector3.new(side*18, 0.42, -11), gold, Enum.Material.Metal)
-    plazaPiece("Friso frontal", Vector3.new(36, 0.14, 0.35), Vector3.new(0, 0.42, -11+side*14), gold, Enum.Material.Metal)
-end
+disc("Spawn base circular",0,0,22,0.35,0.48,darkStone,Enum.Material.Marble)
+disc("Spawn aro dourado",0,0,20,0.16,0.73,gold,Enum.Material.Metal)
+local emblem = disc("Spawn medalhao",0,0,18,0.16,0.89,Color3.fromRGB(36,76,99),Enum.Material.Marble)
+local emblemGui = Instance.new("SurfaceGui")
+emblemGui.Face = Enum.NormalId.Right
+emblemGui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+emblemGui.PixelsPerStud = 30
+emblemGui.Parent = emblem
+local emblemText = Instance.new("TextLabel")
+emblemText.Size = UDim2.fromScale(1,1)
+emblemText.BackgroundTransparency = 1
+emblemText.Text = "TYM\nTRAIN YOUR MINI-ME"
+emblemText.TextColor3 = Color3.fromRGB(244,219,154)
+emblemText.TextScaled = true
+emblemText.Font = Enum.Font.GothamBold
+emblemText.Parent = emblemGui
 local spawn = Instance.new("SpawnLocation")
 spawn.Name = "MiniMeSpawn"
-spawn.Size = Vector3.new(8, 0.2, 8)
-spawn.Position = Vector3.new(0, 0.55, -10)
+spawn.Size = Vector3.new(8,0.2,8)
+spawn.Position = Vector3.new(0,1.15,0)
 spawn.Anchored = true
 spawn.Neutral = true
 spawn.Transparency = 1
@@ -594,26 +618,80 @@ spawn.Duration = 0
 spawn.Parent = worldFolder
 local decal = spawn:FindFirstChildOfClass("Decal")
 if decal then decal:Destroy() end
--- Monument behind spawn, leaving the central walking route open.
-local function disc(name: string, diameter: number, height: number, y: number, color: Color3, material: Enum.Material)
-    local p = plazaPiece(name, Vector3.new(height, diameter, diameter), Vector3.new(0,y,-21), color, material)
-    p.Shape = Enum.PartType.Cylinder
-    p.Orientation = Vector3.new(0,0,90)
-    return p
-end
-disc("Monumento base", 9, 0.6, 0.65, darkStone, Enum.Material.Slate)
-disc("Monumento friso", 8, 0.2, 1.05, gold, Enum.Material.Metal)
-disc("Monumento pedestal", 5, 1.4, 1.85, stone, Enum.Material.Marble)
-local crystal = plazaPiece("Cristal central", Vector3.new(2.6,2.6,2.6), Vector3.new(0,4.6,-21), Color3.fromRGB(74,164,201), Enum.Material.Glass)
-crystal.Orientation = Vector3.new(35,45,35)
-crystal.Transparency = 0.12
-for _, side in ipairs({-1,1}) do
-    local x = side*12
-    plazaPiece("Banco assento", Vector3.new(5,0.35,1.6), Vector3.new(x,1.25,-15), Color3.fromRGB(122,87,57), Enum.Material.WoodPlanks)
-    for _, dx in ipairs({-1.8,1.8}) do
-        plazaPiece("Banco suporte", Vector3.new(0.45,1.1,1.3), Vector3.new(x+dx,0.75,-15), darkStone, Enum.Material.Metal)
+-- Fountain off the main axis; glass water surface and decorative spray.
+local fx,fz = 0,-25
+disc("Fonte base",fx,fz,15,0.5,0.55,darkStone,Enum.Material.Marble)
+disc("Fonte borda",fx,fz,14,0.65,1.05,stone,Enum.Material.Marble)
+local water = disc("Espelho de agua",fx,fz,12.5,0.12,1.43,Color3.fromRGB(63,166,191),Enum.Material.Glass)
+water.Transparency = 0.25
+disc("Fonte pedestal",fx,fz,3,3,2.9,stone,Enum.Material.Marble)
+disc("Fonte taca",fx,fz,6,0.5,4.55,stone,Enum.Material.Marble)
+local jet = plazaPiece("Jato fonte",Vector3.new(0.35,3,0.35),Vector3.new(fx,6,fz),Color3.fromRGB(156,221,239),Enum.Material.Glass)
+jet.Transparency = 0.25
+local spray = Instance.new("ParticleEmitter")
+spray.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+spray.Color = ColorSequence.new(Color3.fromRGB(173,226,245))
+spray.Rate = 24
+spray.Lifetime = NumberRange.new(0.8,1.2)
+spray.Speed = NumberRange.new(4,6)
+spray.Acceleration = Vector3.new(0,-12,0)
+spray.SpreadAngle = Vector2.new(40,40)
+spray.Size = NumberSequence.new(0.18)
+spray.Parent = jet
+-- Full size benches: two actual Roblox Seats per bench.
+local function bench(x: number,z: number,angle: number)
+    local cf = CFrame.new(x,0.4,z)*CFrame.Angles(0,angle,0)
+    local function piece(name: string,size: Vector3,offset: Vector3,color: Color3,mat: Enum.Material)
+        local p = part(name,size,(cf*CFrame.new(offset)).Position,color,mat)
+        p.CFrame = cf*CFrame.new(offset)
+        return p
     end
-    plazaPiece("Banco encosto", Vector3.new(5,1,0.25), Vector3.new(x,1.9,-15.7), Color3.fromRGB(122,87,57), Enum.Material.WoodPlanks)
+    for _, dx in ipairs({-3.8,3.8}) do
+        piece("Banco pe",Vector3.new(0.6,1.7,2.7),Vector3.new(dx,0.85,0),darkStone,Enum.Material.Metal)
+        piece("Banco braco",Vector3.new(0.5,0.45,3),Vector3.new(dx,3,0),darkStone,Enum.Material.Metal)
+    end
+    piece("Banco base",Vector3.new(8.8,0.35,3),Vector3.new(0,1.7,0),wood,Enum.Material.WoodPlanks)
+    for i=0,2 do
+        piece("Banco encosto",Vector3.new(8.8,0.55,0.35),Vector3.new(0,2.35+i*0.62,1.4),wood,Enum.Material.WoodPlanks)
+    end
+    for _, dx in ipairs({-2,2}) do
+        local seat = Instance.new("Seat")
+        seat.Name = "Assento funcional"
+        seat.Size = Vector3.new(3.6,0.35,2.5)
+        seat.CFrame = cf*CFrame.new(dx,2,0)
+        seat.Anchored = true
+        seat.Transparency = 1
+        seat.Parent = worldFolder
+    end
+end
+for _, side in ipairs({-1,1}) do
+    for _, z in ipairs({-15,15}) do
+        bench(side*23,z,side*math.pi/2)
+    end
+end
+-- Large planted gardens, branching trunks and layered crowns.
+for _, x in ipairs({-30,30}) do
+    for _, z in ipairs({-30,30}) do
+        part("Jardim borda",Vector3.new(15,0.5,15),Vector3.new(x,0.55,z),stone,Enum.Material.Marble)
+        part("Jardim gramado",Vector3.new(14,0.2,14),Vector3.new(x,0.9,z),Color3.fromRGB(79,132,76),Enum.Material.Grass)
+        local trunk = part("Arvore tronco",Vector3.new(2,11,2),Vector3.new(x,6.5,z),wood,Enum.Material.Wood)
+        for i=1,5 do
+            local angle = i*math.pi*2/5
+            local tip = Vector3.new(x+math.cos(angle)*4,13,z+math.sin(angle)*4)
+            local root = Vector3.new(x,8,z)
+            local branch = plazaPiece("Galho",Vector3.new(0.8,(tip-root).Magnitude,0.8),(tip+root)/2,wood,Enum.Material.Wood)
+            branch.CFrame = CFrame.lookAt((tip+root)/2,tip)*CFrame.Angles(math.pi/2,0,0)
+            local leaf = plazaPiece("Copa",Vector3.new(8,7,8),tip,Color3.fromRGB(48+i*8,105+i*9,67+i*5),Enum.Material.Grass)
+            leaf.Shape = Enum.PartType.Ball
+        end
+        local crown = plazaPiece("Copa superior",Vector3.new(10,7,10),Vector3.new(x,16,z),Color3.fromRGB(86,157,88),Enum.Material.Grass)
+        crown.Shape = Enum.PartType.Ball
+        for i=1,12 do
+            local angle = i*math.pi/6
+            local flower = plazaPiece("Flor",Vector3.new(0.8,0.8,0.8),Vector3.new(x+math.cos(angle)*5.8,1.5,z+math.sin(angle)*5.8),i%2==0 and Color3.fromRGB(232,143,168) or Color3.fromRGB(244,205,100),Enum.Material.SmoothPlastic)
+            flower.Shape = Enum.PartType.Ball
+        end
+    end
 end
 for stat, t in pairs(Config.TRAININGS) do
     local station = part("Treino " .. stat, Vector3.new(13, 1, 13), t.position, t.color, Enum.Material.SmoothPlastic)
@@ -681,22 +759,7 @@ for _, side in ipairs({-1, 1}) do
     glass.Transparency = 0.55
     decor("Capsula topo", Vector3.new(5, 0.8, 5), Vector3.new(pos.X, 7.3, pos.Z), cyan, Enum.Material.Neon)
 end
--- Layered stylized trees and planted beds.
-for _, x in ipairs({-15,15}) do
-    for _, z in ipairs({-21,-2}) do
-        decor("Canteiro pedra", Vector3.new(5,0.6,5), Vector3.new(x,0.6,z), stone, Enum.Material.Marble)
-        decor("Canteiro terra", Vector3.new(4.4,0.12,4.4), Vector3.new(x,0.96,z), Color3.fromRGB(68,55,42), Enum.Material.Ground)
-        decor("Tronco", Vector3.new(0.65,4,0.65), Vector3.new(x,2.9,z), Color3.fromRGB(105,75,49), Enum.Material.Wood)
-        for i = 1,5 do
-            local angle = i*math.pi*2/5
-            local leaf = decor("Copa estilizada", Vector3.new(2.8,2.8,2.8), Vector3.new(x+math.cos(angle)*1.15,5.1,z+math.sin(angle)*1.15), Color3.fromRGB(52+i*7,105+i*9,76+i*5), Enum.Material.Grass)
-            leaf.Shape = Enum.PartType.Ball
-        end
-        local top = decor("Copa superior", Vector3.new(3,3,3), Vector3.new(x,6.3,z), Color3.fromRGB(91,155,94), Enum.Material.Grass)
-        top.Shape = Enum.PartType.Ball
-    end
-end
-local expansion = decor("Area futura", Vector3.new(24, 0.15, 18), Vector3.new(-77, 0.2, 48), shell, Enum.Material.Concrete)
+local expansion = decor("Area futura", Vector3.new(24, 0.15, 18), Vector3.new(-90, 0.2, 70), shell, Enum.Material.Concrete)
 sign(expansion, "EXPANSAO FUTURA")
 
 local function save(player: Player)
