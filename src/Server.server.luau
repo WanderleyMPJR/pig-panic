@@ -562,26 +562,21 @@ local function award(player: Player, victory: boolean, pvp: boolean)
     refreshLabels(player)
     push(player, (victory and "VITÓRIA!" or "DERROTA!") .. " " .. (victory and (pvp and "+60" or "+35") or (pvp and "+15" or "+10")) .. " moedas, XP de arena." .. (levels > 0 and " Subiu de nível!" or "") .. questSuffix(grants))
 end
-local function beginPvE(player: Player)
+local FOREST=Vector3.new(0,0,650)
+local function forestTravel(player: Player, destination: Vector3)
     if busy[player] or not profiles[player] then return end
-    if not within(player, Config.ARENA_PVE_POS, Config.ARENA_DISTANCE) then push(player, "Vá até a Arena PvE."); return end
-    if throttled(player, "PvE", 12) then return end
-    busy[player] = true
-    push(player, "Arena PvE iniciada! Seu Mini-Me enfrentará o robô de treino.")
-    task.delay(2, function()
-        if player.Parent ~= Players or not profiles[player] then return end
-        local mini = getMini(player)
-        local bot = defaultMini()
-        bot.Class = ({"Warrior", "Ninja", "Mage", "Tank", "Scientist"})[math.random(1, 5)]
-        bot.Level = math.max(1, mini.Level - 1 + math.random(0, 2))
-        for _, stat in ipairs({"Strength", "Speed", "Intelligence", "Defense"}) do
-            bot[stat] = math.max(3, mini[stat] - 3 + math.random(0, 5))
-        end
-        local victory, report = duel(mini, bot)
-        busy[player] = false
-        award(player, victory, false)
-        sendBattleLog(player, report, victory, "Robo de treino", false)
-    end)
+    local char=player.Character
+    local hum=char and char:FindFirstChildOfClass("Humanoid")
+    if not char or not hum or hum.Health<=0 then return end
+    char:PivotTo(CFrame.new(destination))
+    for i,model in ipairs(followers[player] or {}) do
+        if model.Parent then model:PivotTo(CFrame.new(destination+Vector3.new((i-2)*2.6,0,4))) end
+    end
+end
+local function beginPvE(player: Player)
+    if within(player,Config.ARENA_PVE_POS,Config.ARENA_DISTANCE) then
+        forestTravel(player,FOREST+Vector3.new(0,4,-88))
+    else push(player,"Va ate o portal PvE.") end
 end
 local function queuePvP(player: Player)
     if busy[player] or not profiles[player] then return end
@@ -1100,8 +1095,8 @@ local lab = part("Laboratorio de clones", Vector3.new(15, 1, 14), Config.LAB_POS
 sign(lab, "LABORATÓRIO\nCRIAR NOVOS MINI-MES")
 prompt(lab, "Criar clone", "Laboratório", unlockSlot)
 local pve = part("Arena PvE", Vector3.new(18, 1, 16), Config.ARENA_PVE_POS, Color3.fromRGB(255, 119, 130), Enum.Material.SmoothPlastic)
-sign(pve, "ARENA PvE\nMINI-ME vs ROBÔ")
-prompt(pve, "Lutar contra robô", "Arena PvE", beginPvE)
+sign(pve, "PVE\nBOSQUE")
+prompt(pve, "Viajar ao bosque", "Portal PvE", beginPvE)
 local pvp = part("Arena PvP", Vector3.new(18, 1, 16), Config.ARENA_PVP_POS, Color3.fromRGB(168, 122, 249), Enum.Material.SmoothPlastic)
 sign(pvp, "ARENA PvP\nDESAFIE OUTRO JOGADOR")
 prompt(pvp, "Entrar na fila", "Arena PvP", queuePvP)
@@ -1264,7 +1259,78 @@ local function arenaShell(name: string, center: Vector3, accent: Color3)
         decor(name .. " faixa", Vector3.new(16, 0.12, 0.6), Vector3.new(center.X, 0.24, center.Z+dz*12), accent, Enum.Material.Metal)
     end
 end
-arenaShell("Estadio PvE", Config.ARENA_PVE_POS, Color3.fromRGB(255,119,130))
+-- Independent PvE woodland, not a numbered progression world.
+local function woodlandGate(center: Vector3)
+    for _,side in ipairs({-1,1}) do
+        part("Portal coluna",Vector3.new(1.8,9,2),center+Vector3.new(side*4,4.5,0),Color3.fromRGB(80,91,83),Enum.Material.Slate)
+    end
+    part("Portal arco",Vector3.new(10,1.6,2),center+Vector3.new(0,9,0),Color3.fromRGB(80,91,83),Enum.Material.Slate)
+    local glow=decor("Portal energia",Vector3.new(6.2,8,0.4),center+Vector3.new(0,4.5,0),Color3.fromRGB(80,240,180),Enum.Material.Neon)
+    glow.Transparency=0.4
+end
+woodlandGate(Config.ARENA_PVE_POS+Vector3.new(0,0.5,4))
+part("Bosque solo",Vector3.new(220,2,220),FOREST-Vector3.new(0,1,0),Color3.fromRGB(83,132,65),Enum.Material.Grass)
+for _,side in ipairs({-1,1}) do
+    boundary("Bosque limite",Vector3.new(2,80,220),FOREST+Vector3.new(side*110,39,0))
+    boundary("Bosque limite",Vector3.new(220,80,2),FOREST+Vector3.new(0,39,side*110))
+end
+local forestRng=Random.new(701)
+for i=-5,5 do
+    decor("Trilha bosque",Vector3.new(13,0.15,20),FOREST+Vector3.new(0,0.08,i*18),Color3.fromRGB(153,128,89),Enum.Material.Ground)
+end
+for _,z in ipairs({-48,12,65}) do
+    decor("Clareira trilha",Vector3.new(100,0.12,9),FOREST+Vector3.new(0,0.07,z),Color3.fromRGB(153,128,89),Enum.Material.Ground)
+end
+local function woodlandTree(x,z)
+    local h=forestRng:NextNumber(9,17)
+    local w=forestRng:NextNumber(1.5,2.8)
+    part("Bosque tronco",Vector3.new(w,h,w),FOREST+Vector3.new(x,h/2,z),Color3.fromRGB(102,72,43),Enum.Material.Wood)
+    for j=1,5 do
+        local leaf=decor("Bosque copa",Vector3.new(8,6,8),FOREST+Vector3.new(x+forestRng:NextNumber(-3,3),h+j*0.7,z+forestRng:NextNumber(-3,3)),Color3.fromRGB(35+j*9,93+j*10,44+j*4),Enum.Material.Grass)
+        leaf.Shape=Enum.PartType.Ball
+    end
+end
+for i=-96,96,12 do
+    for _,side in ipairs({-1,1}) do
+        woodlandTree(side*101,i)
+        woodlandTree(i,side*101)
+    end
+end
+for i=1,28 do
+    local x=forestRng:NextNumber(64,89)*(i%2==0 and 1 or -1)
+    woodlandTree(x,forestRng:NextNumber(-85,85))
+end
+for i=1,65 do
+    local x=forestRng:NextNumber(60,96)*(i%2==0 and 1 or -1)
+    local z=forestRng:NextNumber(-92,92)
+    local bush=decor("Arbusto",Vector3.new(4,2.5,4),FOREST+Vector3.new(x,1,z),Color3.fromRGB(53,114,53),Enum.Material.Grass)
+    bush.Shape=Enum.PartType.Ball
+    if i%4==0 then
+        local rock=part("Rocha",Vector3.new(5,2,4),FOREST+Vector3.new(x,1,z+4),Color3.fromRGB(111,119,109),Enum.Material.Rock)
+        rock.Shape=Enum.PartType.Ball
+    end
+end
+local pond=decor("Lago ornamental",Vector3.new(0.3,30,23),FOREST+Vector3.new(-36,0.2,86),Color3.fromRGB(54,155,183),Enum.Material.Glass)
+pond.Shape=Enum.PartType.Cylinder
+pond.Orientation=Vector3.new(0,0,90)
+pond.Transparency=0.18
+for i=1,10 do
+    local angle=i*math.pi*2/10
+    local rock=decor("Margem lago",Vector3.new(4,1.4,4),FOREST+Vector3.new(-36+math.cos(angle)*15,0.7,86+math.sin(angle)*11),Color3.fromRGB(120,125,113),Enum.Material.Rock)
+    rock.Shape=Enum.PartType.Ball
+end
+for _,x in ipairs({-80,80}) do
+    local hill=decor("Colina bosque",Vector3.new(23,8,20),FOREST+Vector3.new(x,0,78),Color3.fromRGB(77,123,62),Enum.Material.Grass)
+    hill.Shape=Enum.PartType.Ball
+end
+local back=part("Retorno cidade",Vector3.new(10,0.5,8),FOREST+Vector3.new(0,0.25,-95),Color3.fromRGB(75,113,95),Enum.Material.Slate)
+woodlandGate(FOREST+Vector3.new(0,0.5,-98))
+sign(back,"VOLTAR A CIDADE")
+prompt(back,"Voltar","Cidade principal",function(player)
+    if within(player,back.Position,12) then forestTravel(player,Config.ARENA_PVE_POS+Vector3.new(0,4,-10)) end
+end)
+-- Six clearings reserved for future NPCs; no combat or world progression yet.
+
 arenaShell("Estadio PvP", Config.ARENA_PVP_POS, Color3.fromRGB(168,122,249))
 pavilion("Centro de clonagem", Config.LAB_POS, 30, 26, cyan)
 for _, side in ipairs({-1, 1}) do
