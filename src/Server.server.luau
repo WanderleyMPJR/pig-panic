@@ -11,7 +11,14 @@ local ServerStorage = game:GetService("ServerStorage")
 
 local shared = ReplicatedStorage:WaitForChild("MiniMeShared")
 local Config = require(shared:WaitForChild("Config"))
-local store = DataStoreService:GetDataStore(Config.DATASTORE)
+-- Studio local uses temporary profiles; never touch production data in Studio.
+local store: GlobalDataStore? = nil
+if not RunService:IsStudio() then
+    local ok, result = pcall(function()
+        return DataStoreService:GetDataStore(Config.DATASTORE)
+    end)
+    if ok then store = result else warn("Mini-Me: DataStore indisponível:", result) end
+end
 local remotes = Instance.new("Folder")
 remotes.Name = "MiniMeRemotes"
 remotes.Parent = ReplicatedStorage
@@ -524,11 +531,12 @@ sign(pvp, "ARENA PvP\nDESAFIE OUTRO JOGADOR")
 prompt(pvp, "Entrar na fila", "Arena PvP", queuePvP)
 
 local function save(player: Player)
-    if not canSave[player] or not profiles[player] then return end
+    local activeStore = store
+    if not activeStore or not canSave[player] or not profiles[player] then return end
     local snapshot = sanitize(profiles[player])
     local key = "player_" .. tostring(player.UserId)
     local success, err = pcall(function()
-        store:UpdateAsync(key, function(_old) return snapshot end)
+        activeStore:UpdateAsync(key, function(_old) return snapshot end)
     end)
     if not success then warn("Falha salvando Mini-Me:", player.UserId, err) end
 end
@@ -549,9 +557,14 @@ Players.PlayerAdded:Connect(function(player)
         val.Name = name
         val.Parent = leaderstats
     end
-    local ok, data = pcall(function()
-        return store:GetAsync("player_" .. tostring(player.UserId))
-    end)
+    local activeStore = store
+    local ok, data = false, nil
+    if activeStore then
+        ok, data = pcall(function()
+            return activeStore:GetAsync("player_" .. tostring(player.UserId))
+        end)
+    end
+    if player.Parent ~= Players then return end
     canSave[player] = ok
     if not ok then warn("DataStore indisponível: progresso temporário de", player.Name) end
     profiles[player] = sanitize(ok and data or nil)
