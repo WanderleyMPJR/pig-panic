@@ -95,7 +95,7 @@ local function defaultMini(): any
     return { Class = "Warrior", Level = 1, XP = 0, Strength = 5, Speed = 5, Intelligence = 5, Defense = 5 }
 end
 local function defaultProfile(): any
-    return { Version = 2, Coins = 100, Wins = 0, Slots = 1, Active = 1, Minis = { defaultMini() }, Trains = 0, PvEWins = 0, QuestClaimed = {}, DailyClaimedDay = "" }
+    return { Version = 2, Rebirths = 0, Coins = 100, Wins = 0, Slots = 1, Active = 1, Minis = { defaultMini() }, Trains = 0, PvEWins = 0, QuestClaimed = {}, DailyClaimedDay = "" }
 end
 local function sanitNum(value: any, low: number, high: number, fallback: number): number
     if typeof(value) ~= "number" or value ~= value then return fallback end
@@ -104,6 +104,7 @@ end
 local function sanitize(raw: any): any
     local d = defaultProfile()
     if typeof(raw) ~= "table" then return d end
+    d.Rebirths = sanitNum(raw.Rebirths, 0, 100000, 0)
     d.Coins = sanitNum(raw.Coins, 0, 1000000000, 100)
     d.Wins = sanitNum(raw.Wins, 0, 100000000, 0)
     d.Trains = sanitNum(raw.Trains, 0, 100000000, 0)
@@ -188,6 +189,8 @@ local function push(player: Player, message: string?)
     if leaderstats then
         local coins = leaderstats:FindFirstChild("Coins")
         local wins = leaderstats:FindFirstChild("Wins")
+        local rebirths = leaderstats:FindFirstChild("Rebirths")
+        if rebirths and rebirths:IsA("IntValue") then rebirths.Value = profiles[player].Rebirths end
         if coins and coins:IsA("IntValue") then coins.Value = profiles[player].Coins end
         if wins and wins:IsA("IntValue") then wins.Value = profiles[player].Wins end
     end
@@ -309,20 +312,41 @@ local function refreshLabels(player: Player)
     end
 end
 
-local function train(player: Player, attribute: string)
+local function train(player: Player, attribute: string, tierIndex: number?)
     local t = Config.TRAININGS[attribute]
     local d = profiles[player]
-    if not t or not d or busy[player] then return end
-    if not within(player, t.position, Config.TRAIN_DISTANCE) then return end
+    local index = tierIndex or 1
+    local tier = Config.TRAIN_TIERS[index]
+    if not t or not d or not tier or busy[player] then return end
+    local position = tierIndex and Config.EquipmentPosition(attribute,index) or t.position
+    if not within(player, position, Config.TRAIN_DISTANCE) then return end
+    if d.Rebirths < tier.rebirths then
+        push(player,"Bloqueado: precisa de "..tier.rebirths.." renascimentos.")
+        return
+    end
     if throttled(player, "Train", Config.TRAIN_COOLDOWN) then return end
     local mini = getMini(player)
-    mini[attribute] = math.min(200, mini[attribute] + 1)
-    local levels = gainXP(mini, Config.TRAIN_XP)
+    local before=mini[attribute]
+    mini[attribute] = math.min(200, before + tier.stat)
+    local xp=math.floor(Config.TRAIN_XP*tier.xp)
+    local levels = gainXP(mini, xp)
     d.Coins += Config.TRAIN_COINS
     d.Trains += 1
     local grants = grantCompletedQuests(d)
     refreshLabels(player)
-    push(player, "+1 " .. t.label .. " · +12 XP · +5 moedas" .. (levels > 0 and " · SUBIU DE NÍVEL!" or "") .. questSuffix(grants))
+    push(player, "+"..(mini[attribute]-before).." "..t.label.." · +"..xp.." XP (base) · +5 moedas"..(levels>0 and " · SUBIU DE NÍVEL!" or "")..questSuffix(grants))
+end
+local function rebirth(player:Player)
+    local d=profiles[player]
+    if not d or busy[player] or throttled(player,"Rebirth",1) then return end
+    local mini=getMini(player)
+    if mini.Level<Config.MAX_LEVEL then push(player,"Renascimento exige nivel "..Config.MAX_LEVEL); return end
+    d.Rebirths+=1
+    mini.Level=1
+    mini.XP=0
+    for _,key in ipairs({"Strength","Speed","Intelligence","Defense"}) do mini[key]=5 end
+    refreshLabels(player)
+    push(player,"Renascimento concluido! Total: "..d.Rebirths)
 end
 local function unlockSlot(player: Player)
     local d = profiles[player]
@@ -964,6 +988,14 @@ for stat, t in pairs(Config.TRAININGS) do
     sign(station, "TREINAR " .. t.label .. "\n+1 STATUS | +12 XP | +5 $")
     prompt(station, "Treinar", t.label, function(player) train(player, stat) end)
 end
+for stat,t in pairs(Config.TRAININGS) do
+    for index,tier in ipairs(Config.TRAIN_TIERS) do
+        local pos=Config.EquipmentPosition(stat,index)
+        local anchor=part("Treino "..stat.." "..tier.label,Vector3.new(6,0.3,5),Vector3.new(pos.X,0.85,pos.Z),t.color,Enum.Material.Metal)
+        local name=Config.EQUIPMENT_NAMES[stat][index]
+        prompt(anchor,"Treinar "..tier.label,name.." | "..tier.rebirths.." R | XP x"..tier.xp,function(player) train(player,stat,index) end)
+    end
+end
 local lab = part("Laboratorio de clones", Vector3.new(15, 1, 14), Config.LAB_POS, Color3.fromRGB(246, 190, 91), Enum.Material.SmoothPlastic)
 sign(lab, "LABORATÓRIO\nCRIAR NOVOS MINI-MES")
 prompt(lab, "Criar clone", "Laboratório", unlockSlot)
@@ -1200,7 +1232,7 @@ Players.PlayerAdded:Connect(function(player)
     local leaderstats = Instance.new("Folder")
     leaderstats.Name = "leaderstats"
     leaderstats.Parent = player
-    for _, name in ipairs({"Coins", "Wins"}) do
+    for _, name in ipairs({"Coins", "Wins", "Rebirths"}) do
         local val = Instance.new("IntValue")
         val.Name = name
         val.Parent = leaderstats
@@ -1281,6 +1313,7 @@ actionRemote.OnServerEvent:Connect(function(player, action: any, value: any)
     elseif action == "UnlockSlot" then
         if within(player, Config.LAB_POS, Config.TRAIN_DISTANCE) then unlockSlot(player)
         else push(player, "Vá até o laboratório de clones.") end
+    elseif action == "Rebirth" then rebirth(player)
     elseif action == "DailyReward" then claimDaily(player)
     elseif action == "PvE" then beginPvE(player)
     elseif action == "PvP" then queuePvP(player)
