@@ -571,11 +571,20 @@ ground("Distrito comercial", 85, 70, 52, 24, concrete)
 storefront("LOJA MINI", "MINI COINS / ROBUX", 72, 70, Color3.fromRGB(246,190,91))
 storefront("LOJA DE CRISTAIS", "SOMENTE CRISTAIS", 98, 70, Color3.fromRGB(110,225,255))
 
+-- Invisible collision perimeter, extending above normal jump height.
+local function boundary(name, size, position)
+    local wall = part(name, size, position, concrete, Enum.Material.SmoothPlastic)
+    wall.Transparency = 1
+    wall.CanCollide = true
+    wall.CanTouch = false
+    wall.CanQuery = true
+    wall.CastShadow = false
+end
 for _, x in ipairs({-132, 132}) do
-    part("Limite lateral", Vector3.new(1, 3, 240), Vector3.new(x, 1.5, 0), concrete, Enum.Material.Metal)
+    boundary("Barreira invisivel lateral", Vector3.new(2, 200, 242), Vector3.new(x, 95, 0))
 end
 for _, z in ipairs({-120, 120}) do
-    part("Limite frontal", Vector3.new(264, 3, 1), Vector3.new(0, 1.5, z), concrete, Enum.Material.Metal)
+    boundary("Barreira invisivel frontal", Vector3.new(266, 200, 2), Vector3.new(0, 95, z))
 end
 
 -- Grand plaza: 80 x 80 studs, central spawn and usable park furniture.
