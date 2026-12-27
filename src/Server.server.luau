@@ -804,58 +804,57 @@ for _,side in ipairs({-1,1}) do
         end
     end
 end
--- Natural park terrain: isolated from the central plaza and interaction districts.
--- All scenery belongs to the generated world; no persistent terrain edits.
-local rockRng=Random.new(891)
-local function hill(x:number,z:number,w:number,h:number,d:number)
-    local foothill=plazaPiece("Encosta gramada",Vector3.new(w*1.35,h*0.9,d*1.35),Vector3.new(x,-6,z),Color3.fromRGB(89,137,74),Enum.Material.Grass)
-    foothill.Shape=Enum.PartType.Ball
-    for i=1,7 do
-        local angle=i*math.pi*2/7
-        local scale=rockRng:NextNumber(0.65,1.15)
-        local rock=plazaPiece("Rocha natural",Vector3.new(w*0.32*scale,h*0.72*scale,d*0.34*scale),Vector3.new(x+math.cos(angle)*w*0.24,h*0.12-3,z+math.sin(angle)*d*0.24),Color3.fromRGB(105+i*5,111+i*4,103+i*4),Enum.Material.Slate)
-        rock.Shape=Enum.PartType.Ball
-        rock.Orientation=Vector3.new(rockRng:NextNumber(-25,25),rockRng:NextNumber(0,360),rockRng:NextNumber(-30,30))
-        local moss=plazaPiece("Vegetacao encosta",Vector3.new(w*0.24*scale,h*0.22*scale,d*0.25*scale),rock.Position+Vector3.new(0,h*0.24*scale,0),Color3.fromRGB(79+i*4,125+i*3,65+i*3),Enum.Material.Grass)
-        moss.Shape=Enum.PartType.Ball
-    end
+-- Anime RPG landscape: continuous voxel terrain, not primitive spheres.
+-- Only write outside the playable rectangle, never clear existing terrain.
+local terrain = workspace.Terrain
+local rockRng = Random.new(891)
+local function terrainHeight(x:number,z:number):number
+    local distance=math.max(math.abs(x)-132,math.abs(z)-120)
+    local ramp=math.clamp((distance-24)/85,0,1)
+    local broad=math.noise(x/175,z/175,13)
+    local detail=math.noise(x/53,z/53,29)
+    local ridge=1-math.abs(math.noise(x/100,z/100,41)*2)
+    return math.max(0,ramp*(95+105*broad+32*detail+65*ridge)+math.max(0,distance-120)*0.22)
 end
-for _,side in ipairs({-1,1}) do
-    for i=0,5 do
-        hill(side*(185+rng:NextNumber(0,20)),-135+i*54,60+rng:NextNumber(0,15),30+rng:NextNumber(0,30),65)
+local function buildTerrainChunk(x0:number,z0:number)
+    local resolution=4
+    local region=Region3.new(Vector3.new(x0,-16,z0),Vector3.new(x0+64,256,z0+64)):ExpandToGrid(resolution)
+    local materials,occupancy=terrain:ReadVoxels(region,resolution)
+    for ix=1,#materials do
+        local x=x0+(ix-0.5)*resolution
+        for iz=1,#materials[ix][1] do
+            local z=z0+(iz-0.5)*resolution
+            if math.abs(x)>156 or math.abs(z)>144 then
+                local h=terrainHeight(x,z)
+                local slope=math.max(math.abs(terrainHeight(x+8,z)-h),math.abs(terrainHeight(x,z+8)-h))
+                for iy=1,#materials[ix] do
+                    local bottom=-16+(iy-1)*resolution
+                    local fill=math.clamp((h-bottom)/resolution,0,1)
+                    if fill>0 and occupancy[ix][iy][iz]<fill then
+                        local depth=h-bottom
+                        materials[ix][iy][iz]=(depth<9 and slope<8) and Enum.Material.Grass or Enum.Material.Rock
+                        occupancy[ix][iy][iz]=fill
+                    end
+                end
+            end
+        end
     end
-    for i=0,5 do
-        hill(-135+i*54,side*(180+rng:NextNumber(0,18)),65,32+rng:NextNumber(0,35),60)
-    end
+    terrain:WriteVoxels(region,resolution,materials,occupancy)
 end
--- Overlapping grassy mountain ranges behind the existing rocky foreground.
--- Separate deterministic generator preserves all existing park decorations.
-local mountainRng = Random.new(620)
-local function greenMountain(x:number,z:number,w:number,h:number,d:number,tone:number)
-    local mountain=plazaPiece("Montanha verde",Vector3.new(w,h*2,d),Vector3.new(x,-12,z),Color3.fromRGB(65+tone,112+tone,60+tone),Enum.Material.Grass)
-    mountain.Shape=Enum.PartType.Ball
-    mountain.CastShadow=false
-end
-for _,side in ipairs({-1,1}) do
-    for i=-3,3 do
-        local t=i*105
-        local h=mountainRng:NextNumber(105,165)
-        greenMountain(side*300,t,195,h,190,mountainRng:NextInteger(0,24))
-        greenMountain(t,side*300,190,mountainRng:NextNumber(105,165),195,mountainRng:NextInteger(0,24))
-    end
-    for i=-2,2 do
-        local t=i*160
-        greenMountain(side*465,t,310,mountainRng:NextNumber(175,245),300,mountainRng:NextInteger(0,12))
-        greenMountain(t,side*465,300,mountainRng:NextNumber(175,245),310,mountainRng:NextInteger(0,12))
-    end
-end
--- Close diagonal gaps in the mountain silhouette.
-for _,x in ipairs({-1,1}) do
-    for _,z in ipairs({-1,1}) do
-        greenMountain(x*320,z*320,260,155,260,12)
-        greenMountain(x*465,z*465,340,225,340,4)
-    end
-end
+-- Chunked generation keeps startup work bounded and yields between batches.
+task.spawn(function()
+    local ok,err=pcall(function()
+        for x=-512,448,64 do
+            for z=-512,448,64 do
+                if x+64>156 or x< -156 or z+64>144 or z< -144 then
+                    buildTerrainChunk(x,z)
+                    task.wait()
+                end
+            end
+        end
+    end)
+    if not ok then warn("Mini-Me: paisagem terrain:",err) end
+end)
 -- Low planted strips inside the perimeter, away from shops and interaction pads.
 for _,side in ipairs({-1,1}) do
     for _,z in ipairs({-100,-50,0,50,100}) do
