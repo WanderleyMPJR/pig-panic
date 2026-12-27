@@ -624,7 +624,6 @@ local function ground(name: string, x: number, z: number, w: number, d: number, 
 end
 ground("Avenida central", 0, 0, 18, 240, asphalt)
 ground("Avenida transversal", 0, 0, 260, 12, asphalt)
-ground("Campus de treinamento", -9, 70, 112, 30, concrete)
 ground("Distrito laboratorio", -52, -85, 42, 36, concrete)
 ground("Distrito PvE", 42, -85, 24, 36, concrete)
 ground("Distrito PvP", 68, -85, 24, 36, concrete)
@@ -635,24 +634,9 @@ local function portal(name: string, x: number, z: number, width: number, accent:
     part(name .. " arco", Vector3.new(width+1.5, 1, 1.5), Vector3.new(x, 8, z), accent, Enum.Material.Metal)
 end
 portal("Laboratorio", -52, -66, 20, Color3.fromRGB(246,190,91))
-portal("Academia", -9, 52, 20, cyan)
 portal("Arena PvE", 42, -66, 18, Color3.fromRGB(255,119,130))
 portal("Arena PvP", 68, -66, 18, Color3.fromRGB(168,122,249))
--- Commercial district: visual storefronts only; no purchases or currency changes.
-local function storefront(name: string, subtitle: string, x: number, z: number, accent: Color3)
-    ground(name .. " piso", x, z, 24, 18, concrete)
-    part(name .. " parede traseira", Vector3.new(24, 9, 1), Vector3.new(x, 4.5, z+8), asphalt)
-    for _, side in ipairs({-1, 1}) do
-        part(name .. " lateral", Vector3.new(1, 9, 17), Vector3.new(x+side*11.5, 4.5, z), asphalt)
-    end
-    part(name .. " cobertura", Vector3.new(24, 1, 18), Vector3.new(x, 9.5, z), concrete, Enum.Material.Metal)
-    portal(name, x, z-8, 18, accent)
-    local counter = part(name .. " balcao", Vector3.new(14, 3, 3), Vector3.new(x, 1.5, z+4), accent, Enum.Material.SmoothPlastic)
-    sign(counter, name .. "\n" .. subtitle .. " | EM BREVE")
-end
-ground("Distrito comercial", 85, 70, 52, 24, concrete)
-storefront("LOJA MINI", "MINI COINS / ROBUX", 72, 70, Color3.fromRGB(246,190,91))
-storefront("LOJA DE CRISTAIS", "SOMENTE CRISTAIS", 98, 70, Color3.fromRGB(110,225,255))
+-- Legacy placeholder shops removed; future shops will use a separate district.
 
 -- Invisible collision perimeter, extending above normal jump height.
 local function boundary(name, size, position)
@@ -1224,8 +1208,6 @@ for _, side in ipairs({-1, 1}) do
     glass.Transparency = 0.55
     decor("Capsula topo", Vector3.new(5, 0.8, 5), Vector3.new(pos.X, 7.3, pos.Z), cyan, Enum.Material.Neon)
 end
-local expansion = decor("Area futura", Vector3.new(24, 0.15, 18), Vector3.new(-90, 0.2, 70), shell, Enum.Material.Concrete)
-sign(expansion, "EXPANSAO FUTURA")
 
 local function save(player: Player)
     local activeStore = store
