@@ -62,10 +62,10 @@ local function part(name: string, size: Vector3, pos: Vector3, color: Color3, ma
 end
 local function sign(p: BasePart, text: string)
     local gui = Instance.new("BillboardGui")
-    gui.Size = UDim2.fromOffset(250, 58)
+    gui.Size = UDim2.fromOffset(190, 48)
     gui.StudsOffsetWorldSpace = Vector3.new(0, 5, 0)
-    gui.AlwaysOnTop = true
-    gui.MaxDistance = 65
+    gui.AlwaysOnTop = false
+    gui.MaxDistance = 38
     gui.Parent = p
     local label = Instance.new("TextLabel")
     label.Size = UDim2.fromScale(1, 1)
@@ -586,6 +586,72 @@ prompt(pve, "Lutar contra robô", "Arena PvE", beginPvE)
 local pvp = part("Arena PvP", Vector3.new(18, 1, 16), Config.ARENA_PVP_POS, Color3.fromRGB(168, 122, 249), Enum.Material.Neon)
 sign(pvp, "ARENA PvP\nDESAFIE OUTRO JOGADOR")
 prompt(pvp, "Entrar na fila", "Arena PvP", queuePvP)
+
+-- Phase 03.2: static architecture around the original interaction anchors.
+-- Decorative geometry is non-collidable so it cannot block prompts or movement.
+local shell = Color3.fromRGB(35, 47, 70)
+local trim = Color3.fromRGB(120, 139, 165)
+local function decor(name: string, size: Vector3, pos: Vector3, color: Color3, material: Enum.Material?): Part
+    local p = part(name, size, pos, color, material)
+    p.CanCollide = false
+    p.CanTouch = false
+    p.CanQuery = false
+    return p
+end
+local function pavilion(name: string, center: Vector3, w: number, depth: number, accent: Color3)
+    local x, z = center.X, center.Z
+    for _, dx in ipairs({-1, 1}) do
+        for _, dz in ipairs({-1, 1}) do
+            decor(name .. " pilar", Vector3.new(1.2, 9, 1.2), Vector3.new(x+dx*w/2, 4.5, z+dz*depth/2), shell, Enum.Material.Metal)
+        end
+        decor(name .. " viga lateral", Vector3.new(1, 1, depth+1), Vector3.new(x+dx*w/2, 9, z), accent, Enum.Material.Neon)
+    end
+    for _, dz in ipairs({-1, 1}) do
+        decor(name .. " viga", Vector3.new(w+1, 1, 1), Vector3.new(x, 9, z+dz*depth/2), accent, Enum.Material.Neon)
+    end
+    decor(name .. " cobertura traseira", Vector3.new(w, 0.5, 4), Vector3.new(x, 9.5, z+depth/2-2), shell, Enum.Material.Metal)
+end
+for stat, t in pairs(Config.TRAININGS) do
+    pavilion("Pavilhao " .. stat, t.position, 20, 20, t.color)
+    for _, side in ipairs({-1, 1}) do
+        decor("Banco " .. stat, Vector3.new(5, 1, 2), t.position + Vector3.new(side*7, -0.7, 8), trim, Enum.Material.Metal)
+    end
+end
+local function arenaShell(name: string, center: Vector3, accent: Color3)
+    pavilion(name, center, 22, 28, accent)
+    for _, side in ipairs({-1, 1}) do
+        for tier = 1, 3 do
+            decor(name .. " arquibancada", Vector3.new(2, tier*0.8, 20), Vector3.new(center.X+side*(8+tier), tier*0.4, center.Z), shell, Enum.Material.Metal)
+        end
+    end
+    for _, dz in ipairs({-1, 1}) do
+        decor(name .. " faixa", Vector3.new(16, 0.12, 0.6), Vector3.new(center.X, 0.24, center.Z+dz*12), accent, Enum.Material.Neon)
+    end
+end
+arenaShell("Estadio PvE", Config.ARENA_PVE_POS, Color3.fromRGB(255,119,130))
+arenaShell("Estadio PvP", Config.ARENA_PVP_POS, Color3.fromRGB(168,122,249))
+pavilion("Centro de clonagem", Config.LAB_POS, 30, 26, cyan)
+for _, side in ipairs({-1, 1}) do
+    local pos = Config.LAB_POS + Vector3.new(side*11, 0, 5)
+    decor("Capsula base", Vector3.new(5, 1, 5), Vector3.new(pos.X, 0.5, pos.Z), shell, Enum.Material.Metal)
+    local glass = decor("Capsula vidro", Vector3.new(4, 6, 4), Vector3.new(pos.X, 4, pos.Z), cyan, Enum.Material.Glass)
+    glass.Transparency = 0.55
+    decor("Capsula topo", Vector3.new(5, 0.8, 5), Vector3.new(pos.X, 7.3, pos.Z), cyan, Enum.Material.Neon)
+end
+-- Open plaza: four corner planters leave the spawn and paths clear.
+for _, x in ipairs({-15, 15}) do
+    for _, z in ipairs({-21, -2}) do
+        decor("Jardineira", Vector3.new(4, 0.8, 4), Vector3.new(x, 0.4, z), trim, Enum.Material.Concrete)
+        decor("Arvore tronco", Vector3.new(0.7, 3, 0.7), Vector3.new(x, 2, z), Color3.fromRGB(88,72,60), Enum.Material.Wood)
+        local crown = decor("Arvore copa", Vector3.new(4, 4, 4), Vector3.new(x, 4.5, z), Color3.fromRGB(48,145,113))
+        crown.Shape = Enum.PartType.Ball
+    end
+end
+for _, x in ipairs({-6, 6}) do
+    decor("Guia avenida", Vector3.new(0.35, 0.12, 110), Vector3.new(x, 0.22, 0), cyan, Enum.Material.Neon)
+end
+local expansion = decor("Area futura", Vector3.new(24, 0.15, 18), Vector3.new(-77, 0.2, 48), shell, Enum.Material.Concrete)
+sign(expansion, "EXPANSAO FUTURA")
 
 local function save(player: Player)
     local activeStore = store
