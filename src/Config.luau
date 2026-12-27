@@ -30,14 +30,14 @@ Config.CLASSES = {
     Scientist = { label = "Cientista", color = Color3.fromRGB(255, 207, 89),  damage = 1.07, dodge = 0.07, hp = 1.00, heal = 0.11 },
 }
 Config.TRAININGS = {
-    Strength = { label = "FORÇA",        position = Vector3.new(-54, 2, 25), color = Color3.fromRGB(255, 112, 82) },
-    Speed = { label = "VELOCIDADE",     position = Vector3.new(-24, 2, 25), color = Color3.fromRGB(65, 225, 160) },
-    Intelligence = { label = "INTELIGÊNCIA", position = Vector3.new(6, 2, 25), color = Color3.fromRGB(157, 125, 255) },
-    Defense = { label = "DEFESA",       position = Vector3.new(36, 2, 25), color = Color3.fromRGB(75, 181, 255) },
+    Strength = { label = "FORÇA",        position = Vector3.new(-54, 2, 70), color = Color3.fromRGB(255, 112, 82) },
+    Speed = { label = "VELOCIDADE",     position = Vector3.new(-24, 2, 70), color = Color3.fromRGB(65, 225, 160) },
+    Intelligence = { label = "INTELIGÊNCIA", position = Vector3.new(6, 2, 70), color = Color3.fromRGB(157, 125, 255) },
+    Defense = { label = "DEFESA",       position = Vector3.new(36, 2, 70), color = Color3.fromRGB(75, 181, 255) },
 }
-Config.ARENA_PVE_POS = Vector3.new(42, 2, -44)
-Config.ARENA_PVP_POS = Vector3.new(68, 2, -44)
-Config.LAB_POS = Vector3.new(-52, 2, -44)
+Config.ARENA_PVE_POS = Vector3.new(42, 2, -85)
+Config.ARENA_PVP_POS = Vector3.new(68, 2, -85)
+Config.LAB_POS = Vector3.new(-52, 2, -85)
 function Config.XPRequired(level: number): number
     return 30 + 18 * math.max(1, level)
 end
