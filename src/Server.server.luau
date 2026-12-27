@@ -686,8 +686,8 @@ local function portal(name: string, x: number, z: number, width: number, accent:
     part(name .. " arco", Vector3.new(width+1.5, 1, 1.5), Vector3.new(x, 8, z), accent, Enum.Material.Metal)
 end
 portal("Laboratorio", -52, -66, 20, Color3.fromRGB(246,190,91))
-portal("Arena PvE", 42, -66, 18, Color3.fromRGB(255,119,130))
-portal("Arena PvP", 68, -66, 18, Color3.fromRGB(168,122,249))
+-- Legacy arena architecture removed.
+-- Legacy arena architecture removed.
 -- Legacy placeholder shops removed; future shops will use a separate district.
 
 -- Invisible collision perimeter, extending above normal jump height.
@@ -1094,10 +1094,10 @@ end
 local lab = part("Laboratorio de clones", Vector3.new(15, 1, 14), Config.LAB_POS, Color3.fromRGB(246, 190, 91), Enum.Material.SmoothPlastic)
 sign(lab, "LABORATÓRIO\nCRIAR NOVOS MINI-MES")
 prompt(lab, "Criar clone", "Laboratório", unlockSlot)
-local pve = part("Arena PvE", Vector3.new(18, 1, 16), Config.ARENA_PVE_POS, Color3.fromRGB(255, 119, 130), Enum.Material.SmoothPlastic)
+local pve = part("Arena PvE", Vector3.new(10, 0.5, 8), Config.ARENA_PVE_POS, Color3.fromRGB(75, 113, 95), Enum.Material.SmoothPlastic)
 sign(pve, "PVE\nBOSQUE")
 prompt(pve, "Viajar ao bosque", "Portal PvE", beginPvE)
-local pvp = part("Arena PvP", Vector3.new(18, 1, 16), Config.ARENA_PVP_POS, Color3.fromRGB(168, 122, 249), Enum.Material.SmoothPlastic)
+local pvp = part("Arena PvP", Vector3.new(10, 0.5, 8), Config.ARENA_PVP_POS, Color3.fromRGB(168, 122, 249), Enum.Material.SmoothPlastic)
 sign(pvp, "ARENA PvP\nDESAFIE OUTRO JOGADOR")
 prompt(pvp, "Entrar na fila", "Arena PvP", queuePvP)
 
@@ -1331,7 +1331,7 @@ prompt(back,"Voltar","Cidade principal",function(player)
 end)
 -- Six clearings reserved for future NPCs; no combat or world progression yet.
 
-arenaShell("Estadio PvP", Config.ARENA_PVP_POS, Color3.fromRGB(168,122,249))
+-- Legacy arena architecture removed.
 pavilion("Centro de clonagem", Config.LAB_POS, 30, 26, cyan)
 for _, side in ipairs({-1, 1}) do
     local pos = Config.LAB_POS + Vector3.new(side*11, 0, 5)
