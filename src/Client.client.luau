@@ -385,3 +385,43 @@ updateRemote.OnClientEvent:Connect(function(action: string, state: any, notifica
     saveStatus.TextColor3 = state.SaveEnabled and Color3.fromRGB(100, 225, 170) or Color3.fromRGB(255, 215, 132)
 end)
 actionRemote:FireServer("RequestState")
+
+
+-- Per-player woodland lighting: never change the server's global time.
+task.spawn(function()
+    local lighting=game:GetService("Lighting")
+    local player=game:GetService("Players").LocalPlayer
+    local tweenService=game:GetService("TweenService")
+    local inside=false
+    local saved=nil
+    local activeTween=nil
+    local effect=Instance.new("ColorCorrectionEffect")
+    effect.Name="WoodlandNightLocal"
+    effect.Enabled=false
+    effect.Parent=lighting
+    while true do
+        local character=player.Character
+        local root=character and character:FindFirstChild("HumanoidRootPart")
+        local p=root and root.Position
+        local inForest=p~=nil and math.abs(p.X)<=111 and math.abs(p.Z-650)<=111 and p.Y>=-5 and p.Y<=110
+        if inForest~=inside then
+            inside=inForest
+            if activeTween then activeTween:Cancel() end
+            if inside then
+                saved={ClockTime=lighting.ClockTime,Brightness=lighting.Brightness,Ambient=lighting.Ambient,OutdoorAmbient=lighting.OutdoorAmbient,ExposureCompensation=lighting.ExposureCompensation,FogColor=lighting.FogColor,FogStart=lighting.FogStart,FogEnd=lighting.FogEnd}
+                lighting.ClockTime=22
+                effect.TintColor=Color3.fromRGB(190,211,255)
+                effect.Contrast=0.08
+                effect.Saturation=-0.12
+                effect.Enabled=true
+                activeTween=tweenService:Create(lighting,TweenInfo.new(0.5),{Brightness=1.1,Ambient=Color3.fromRGB(48,57,81),OutdoorAmbient=Color3.fromRGB(65,78,108),ExposureCompensation=-0.25,FogColor=Color3.fromRGB(26,39,60),FogStart=65,FogEnd=170})
+                activeTween:Play()
+            elseif saved then
+                for key,value in pairs(saved) do lighting[key]=value end
+                effect.Enabled=false
+                saved=nil
+            end
+        end
+        task.wait(0.15)
+    end
+end)
