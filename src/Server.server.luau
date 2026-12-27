@@ -504,6 +504,63 @@ local function claimDaily(player: Player)
 end
 -- Mundo criado automaticamente ao abrir Play em qualquer Baseplate.
 part("Base", Vector3.new(215, 1, 160), Vector3.new(0, -0.5, 0), Color3.fromRGB(28, 38, 65))
+-- Campus foundation: preserve all existing interaction coordinates.
+local asphalt = Color3.fromRGB(48, 55, 72)
+local concrete = Color3.fromRGB(104, 117, 140)
+local cyan = Color3.fromRGB(75, 220, 255)
+local function ground(name: string, x: number, z: number, w: number, d: number, color: Color3)
+    part(name, Vector3.new(w, 0.12, d), Vector3.new(x, 0.06, z), color, Enum.Material.Concrete)
+end
+ground("Avenida central", 0, 0, 18, 150, asphalt)
+ground("Avenida transversal", 0, 5, 200, 12, asphalt)
+ground("Campus de treinamento", -9, 25, 112, 30, concrete)
+ground("Distrito laboratorio", -52, -44, 42, 36, concrete)
+ground("Distrito PvE", 42, -44, 24, 36, concrete)
+ground("Distrito PvP", 68, -44, 24, 36, concrete)
+local function portal(name: string, x: number, z: number, width: number, accent: Color3)
+    for _, side in ipairs({-1, 1}) do
+        part(name .. " coluna", Vector3.new(1.5, 8, 1.5), Vector3.new(x + side * width/2, 4, z), concrete, Enum.Material.Metal)
+    end
+    part(name .. " arco", Vector3.new(width+1.5, 1, 1.5), Vector3.new(x, 8, z), accent, Enum.Material.Neon)
+end
+portal("Laboratorio", -52, -25, 20, Color3.fromRGB(246,190,91))
+portal("Academia", -9, 12, 20, cyan)
+portal("Arena PvE", 42, -25, 18, Color3.fromRGB(255,119,130))
+portal("Arena PvP", 68, -25, 18, Color3.fromRGB(168,122,249))
+-- Commercial district: visual storefronts only; no purchases or currency changes.
+local function storefront(name: string, subtitle: string, x: number, z: number, accent: Color3)
+    ground(name .. " piso", x, z, 24, 18, concrete)
+    part(name .. " parede traseira", Vector3.new(24, 9, 1), Vector3.new(x, 4.5, z+8), asphalt)
+    for _, side in ipairs({-1, 1}) do
+        part(name .. " lateral", Vector3.new(1, 9, 17), Vector3.new(x+side*11.5, 4.5, z), asphalt)
+    end
+    part(name .. " cobertura", Vector3.new(24, 1, 18), Vector3.new(x, 9.5, z), concrete, Enum.Material.Metal)
+    portal(name, x, z-8, 18, accent)
+    local counter = part(name .. " balcao", Vector3.new(14, 3, 3), Vector3.new(x, 1.5, z+4), accent, Enum.Material.SmoothPlastic)
+    sign(counter, name .. "\n" .. subtitle .. " | EM BREVE")
+end
+ground("Distrito comercial", 70, 42, 52, 24, concrete)
+storefront("LOJA MINI", "MINI COINS / ROBUX", 57, 42, Color3.fromRGB(246,190,91))
+storefront("LOJA DE CRISTAIS", "SOMENTE CRISTAIS", 83, 42, Color3.fromRGB(110,225,255))
+
+for _, x in ipairs({-92, -76, 76, 92}) do
+    for _, z in ipairs({-65, 0, 60}) do
+        part("Poste", Vector3.new(0.8, 7, 0.8), Vector3.new(x, 3.5, z), concrete, Enum.Material.Metal)
+        local lamp = part("Luminaria", Vector3.new(2, 0.6, 2), Vector3.new(x, 7, z), cyan, Enum.Material.Neon)
+        local light = Instance.new("PointLight")
+        light.Color = cyan
+        light.Range = 16
+        light.Brightness = 1
+        light.Parent = lamp
+    end
+end
+for _, x in ipairs({-100, 100}) do
+    part("Limite lateral", Vector3.new(1, 3, 150), Vector3.new(x, 1.5, 0), concrete, Enum.Material.Metal)
+end
+for _, z in ipairs({-75, 75}) do
+    part("Limite frontal", Vector3.new(200, 3, 1), Vector3.new(0, 1.5, z), concrete, Enum.Material.Metal)
+end
+
 part("Praça Central", Vector3.new(38, 0.35, 29), Vector3.new(0, 0.1, -11), Color3.fromRGB(60, 84, 139), Enum.Material.SmoothPlastic)
 local spawn = Instance.new("SpawnLocation")
 spawn.Name = "MiniMeSpawn"
