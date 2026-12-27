@@ -806,19 +806,79 @@ for _,side in ipairs({-1,1}) do
         end
     end
 end
--- Scenic perimeter outside the playable boundary.
+-- Natural park terrain: isolated from the central plaza and interaction districts.
+-- All scenery belongs to the generated world; no persistent terrain edits.
+local function hill(x:number,z:number,w:number,h:number,d:number)
+    local foothill=plazaPiece("Encosta gramada",Vector3.new(w,h*0.7,d),Vector3.new(x,-8,z),Color3.fromRGB(83,122,79),Enum.Material.Grass)
+    foothill.Shape=Enum.PartType.Ball
+    for i=1,3 do
+        local ridge=Instance.new("WedgePart")
+        ridge.Name="Pico rochoso"
+        ridge.Size=Vector3.new(w*0.48,h*(0.75+i*0.13),d*0.6)
+        ridge.CFrame=CFrame.new(x+(i-2)*w*0.19,h*0.35-8,z)*CFrame.Angles(0,math.rad(i*57),0)
+        ridge.Color=Color3.fromRGB(108+i*8,122+i*7,119+i*6)
+        ridge.Material=Enum.Material.Rock
+        ridge.Anchored=true
+        ridge.CanCollide=false
+        ridge.CanTouch=false
+        ridge.CanQuery=false
+        ridge.Parent=worldFolder
+    end
+end
 for _,side in ipairs({-1,1}) do
-    for i=0,6 do
-        local x=side*(150+rng:NextNumber(0,12))
-        local z=-120+i*40
-        local hill=plazaPiece("Colina distante",Vector3.new(55,24+rng:NextNumber(0,22),65),Vector3.new(x,-7,z),Color3.fromRGB(77,112,91),Enum.Material.Grass)
-        hill.Shape=Enum.PartType.Ball
-        tree(side*145,z,0.85)
+    for i=0,5 do
+        hill(side*(185+rng:NextNumber(0,20)),-135+i*54,60+rng:NextNumber(0,15),30+rng:NextNumber(0,30),65)
     end
     for i=0,5 do
-        local x=-120+i*48
-        local hill=plazaPiece("Colina horizonte",Vector3.new(75,35+rng:NextNumber(0,30),60),Vector3.new(x,-9,side*155),Color3.fromRGB(90,124,113),Enum.Material.Grass)
-        hill.Shape=Enum.PartType.Ball
+        hill(-135+i*54,side*(180+rng:NextNumber(0,18)),65,32+rng:NextNumber(0,35),60)
+    end
+end
+-- Two park wings: grass, water gardens, bridges and winding paths.
+for _,side in ipairs({-1,1}) do
+    local x=side*89
+    local z=0
+    part("Parque gramado",Vector3.new(72,0.28,84),Vector3.new(x,0.15,z),Color3.fromRGB(90,139,77),Enum.Material.Grass)
+    -- Raised pond basin avoids cutting through the original baseplate.
+    local pond=disc("Lago margem",x,z,34,0.65,0.55,Color3.fromRGB(158,155,135),Enum.Material.Slate)
+    local pondWater=disc("Lago agua",x,z,30,0.12,0.94,Color3.fromRGB(53,145,166),Enum.Material.Glass)
+    pondWater.Transparency=0.22
+    pondWater.CanCollide=false
+    for i=0,23 do
+        local angle=i*math.pi/12
+        local px,pz=x+math.cos(angle)*16,z+math.sin(angle)*16
+        local rock=plazaPiece("Pedra margem",Vector3.new(rng:NextNumber(2,3.5),rng:NextNumber(0.7,1.4),2.5),Vector3.new(px,0.9,pz),Color3.fromRGB(130+i%3*12,135+i%3*10,128+i%3*8),Enum.Material.Rock)
+        rock.Shape=Enum.PartType.Ball
+    end
+    -- Walkable bridge with a shallow arch and railings.
+    for i=-8,8 do
+        local y=1.1+1.35*math.cos(i*math.pi/18)
+        part("Ponte tabua",Vector3.new(2.05,0.32,5),Vector3.new(x+i*2,y,z),wood,Enum.Material.WoodPlanks)
+        for _,edge in ipairs({-1,1}) do
+            if i%2==0 then
+                part("Ponte poste",Vector3.new(0.28,2,0.28),Vector3.new(x+i*2,y+1,z+edge*2.4),darkStone,Enum.Material.Metal)
+            end
+            if i<8 then
+                local nextY=1.1+1.35*math.cos((i+1)*math.pi/18)
+                local p=part("Ponte corrimao",Vector3.new(2.1,0.25,0.3),Vector3.new(x+i*2+1,(y+nextY)/2+1.9,z+edge*2.4),wood,Enum.Material.Wood)
+                p.Orientation=Vector3.new(0,0,math.deg(math.atan2(nextY-y,2)))
+            end
+        end
+    end
+    for i=0,24 do
+        local angle=i*math.pi*2/25
+        local px,pz=x+math.cos(angle)*24,z+math.sin(angle)*28
+        local p=plazaPiece("Trilha curva",Vector3.new(6.8,0.12,5.8),Vector3.new(px,0.38,pz),stone,Enum.Material.Cobblestone)
+        p.Orientation=Vector3.new(0,-math.deg(angle),0)
+    end
+    for i=0,5 do
+        local angle=(i+0.5)*math.pi/3
+        tree(x+math.cos(angle)*29,z+math.sin(angle)*34,0.7+rng:NextNumber(0,0.35))
+    end
+    for i=1,30 do
+        local angle=rng:NextNumber(0,math.pi*2)
+        local radius=rng:NextNumber(19,21)
+        local p=plazaPiece("Vegetacao lago",Vector3.new(1.4,0.9,1.4),Vector3.new(x+math.cos(angle)*radius,0.75,z+math.sin(angle)*radius),Color3.fromRGB(61,112+i%4*9,64),Enum.Material.Grass)
+        p.Shape=Enum.PartType.Ball
     end
 end
 -- Fine plaza details: inset border, warm park lanterns, shrubs and flower petals.
