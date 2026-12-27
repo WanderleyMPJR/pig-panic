@@ -275,6 +275,46 @@ local function updateFollowerLabel(model: Model, mini: any, i: number)
         caption.TextColor3 = Config.CLASSES[mini.Class].color
     end
 end
+-- Drive the R15 skeleton explicitly; anchored followers do not rely on humanoid physics.
+local miniRigs = setmetatable({}, {__mode="k"})
+local function rigFor(model: Model)
+    local cached=miniRigs[model]
+    if cached then return cached end
+    local joints={}
+    local root=model:FindFirstChild("HumanoidRootPart")
+    local reached={[root]=true}
+    local pending={}
+    for _,node in ipairs(model:GetDescendants()) do
+        if node:IsA("Motor6D") and node.Part0 and node.Part1 then table.insert(pending,node) end
+    end
+    for _=1,#pending do
+        local changed=false
+        for i=#pending,1,-1 do
+            local j=pending[i]
+            if reached[j.Part0] then
+                table.insert(joints,{joint=j,base=j.C0})
+                reached[j.Part1]=true
+                table.remove(pending,i)
+                changed=true
+            end
+        end
+        if not changed then break end
+    end
+    cached={joints=joints,phase=0}
+    miniRigs[model]=cached
+    return cached
+end
+local function applyRig(model: Model, angles: any)
+    for _,entry in ipairs(rigFor(model).joints) do
+        local j=entry.joint
+        if j.Part0 and j.Part1 then
+            local rotation=angles[j] or CFrame.identity
+            j.Transform=CFrame.identity
+            j.C0=entry.base*rotation
+            j.Part1.CFrame=j.Part0.CFrame*j.C0*j.C1:Inverse()
+        end
+    end
+end
 local function spawnFollowers(player: Player)
     if not profiles[player] then return end
     if followers[player] then
@@ -295,6 +335,9 @@ local function spawnFollowers(player: Player)
         local root = model:FindFirstChild("HumanoidRootPart")
         if root and root:IsA("BasePart") then root.Anchored = true end
         model:ScaleTo(0.52)
+        if humanoid then humanoid.EvaluateStateMachine=false; humanoid.AutoRotate=false end
+        local rig=rigFor(model)
+        for _,entry in ipairs(rig.joints) do entry.joint.Part1.Anchored=true end
         updateFollowerLabel(model, mini, i)
         model.Parent = followerFolder
         local character = player.Character
@@ -1322,7 +1365,8 @@ RunService.Heartbeat:Connect(function(dt)
         end
     end
     tickAccumulator += dt
-    if tickAccumulator < (next(trainingPose) and 0.04 or 0.12) then return end
+    if tickAccumulator < 0.033 then return end
+    local step=tickAccumulator
     tickAccumulator = 0
     for player, models in pairs(followers) do
         local char = player.Character
@@ -1332,6 +1376,8 @@ RunService.Heartbeat:Connect(function(dt)
                 if model.Parent then
                     local pose=trainingPose[player]
                     local destination = root.CFrame * CFrame.new((i - 2) * 2.6, 0.65, 3.7 + (i % 2))
+                    local rig=rigFor(model)
+                    local angles={}
                     if pose and pose.model==model then
                         local elapsed=os.clock()-pose.start
                         local phase=elapsed*(8+pose.index*0.5)
@@ -1369,19 +1415,40 @@ RunService.Heartbeat:Connect(function(dt)
                                 if string.find(n,"Hip") then angle=-math.pi/2
                                 elseif string.find(n,"Knee") then angle=math.pi/2
                                 elseif string.find(n,"Shoulder") then angle=-0.65
-                                elseif string.find(n,"Elbow") then angle=-0.75+0.10*wave
-                                elseif string.find(n,"Wrist") then angle=0.15*wave
+                                elseif string.find(n,"Elbow") then angle=-0.75+0.30*wave
+                                elseif string.find(n,"Wrist") then angle=0.38*wave
                                 elseif n=="Waist" then angle=0.08 end
                             end
-                            local base=joint:GetAttribute("TrainBase")
-                            if typeof(base)=="CFrame" then joint.C0=base*CFrame.Angles(angle,yaw,roll) end
+                            angles[joint]=CFrame.Angles(angle,yaw,roll)
                         end
                     else
-                        for _,joint in ipairs(model:GetDescendants()) do
-                            if joint:IsA("Motor6D") then local base=joint:GetAttribute("TrainBase"); if typeof(base)=="CFrame" then joint.C0=base; joint:SetAttribute("TrainBase",nil) end end
+                        local delta=destination.Position-model:GetPivot().Position
+                        local horizontal=Vector3.new(delta.X,0,delta.Z)
+                        local moving=horizontal.Magnitude>0.25
+                        local blend=math.clamp(horizontal.Magnitude/2,0,1)
+                        rig.phase+=step*(moving and (7+blend*5) or 2)
+                        if moving then
+                            destination=CFrame.lookAt(destination.Position,destination.Position+horizontal.Unit)
+                            destination+=Vector3.new(0,0.10*math.abs(math.sin(rig.phase))*blend,0)
+                        end
+                        for _,entry in ipairs(rig.joints) do
+                            local j=entry.joint
+                            local n=j.Name
+                            local side=string.sub(n,1,4)=="Left" and 1 or -1
+                            local wave=math.sin(rig.phase)*side
+                            local angle=0
+                            if moving then
+                                if string.find(n,"Hip") then angle=0.65*wave*blend
+                                elseif string.find(n,"Knee") then angle=0.7*math.max(0,-wave)*blend
+                                elseif string.find(n,"Shoulder") then angle=-0.55*wave*blend
+                                elseif string.find(n,"Elbow") then angle=-0.25*blend end
+                            elseif n=="Waist" then angle=0.025*math.sin(rig.phase)
+                            elseif string.find(n,"Shoulder") then angle=0.035*wave end
+                            angles[j]=CFrame.Angles(angle,0,0)
                         end
                     end
-                    model:PivotTo(model:GetPivot():Lerp(destination, 0.28))
+                    model:PivotTo(model:GetPivot():Lerp(destination,1-math.exp(-step*12)))
+                    applyRig(model,angles)
                     if vipOwned[player] and not model:FindFirstChild("VIP_Glow") then
                         local hl = Instance.new("Highlight")
                         hl.Name = "VIP_Glow"
