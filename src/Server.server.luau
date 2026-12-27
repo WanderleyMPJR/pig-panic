@@ -315,12 +315,19 @@ end
 local trainingPose: {[Player]: any} = {}
 local occupiedEquipment: {[string]: Player} = {}
 local treadmillBelts: {[string]: {BasePart}} = {}
+local punchingBags: {[string]: {part: BasePart, origin: CFrame}} = {}
 local function clearTraining(player: Player, pose: any)
     if trainingPose[player] ~= pose then return end
     trainingPose[player]=nil
     occupiedEquipment[pose.key]=nil
     busy[player]=nil
     if pose.weights then pose.weights:Destroy() end
+    local bag=punchingBags[pose.key]
+    if bag then bag.part.CFrame=bag.origin end
+    for _,joint in ipairs(pose.joints) do
+        local base=joint:GetAttribute("TrainBase")
+        if typeof(base)=="CFrame" then joint.C0=base; joint:SetAttribute("TrainBase",nil) end
+    end
     for _,stripe in ipairs(treadmillBelts[pose.key] or {}) do
         local origin=stripe:GetAttribute("BeltOrigin")
         if typeof(origin)=="Vector3" then stripe.Position=origin end
@@ -376,6 +383,13 @@ local function train(player: Player, attribute: string, tierIndex: number?)
     occupiedEquipment[key]=player
     busy[player]=true
     local pose={model=model,position=position,attribute=attribute,start=os.clock(),key=key,index=index,active=d.Active,weights=attribute=="Strength" and attachWeights(model,index) or nil}
+    pose.joints={}
+    for _,joint in ipairs(model:GetDescendants()) do
+        if joint:IsA("Motor6D") then
+            joint:SetAttribute("TrainBase",joint.C0)
+            table.insert(pose.joints,joint)
+        end
+    end
     trainingPose[player]=pose
     push(player,"Treinando "..t.label.." por 5 segundos...")
     task.delay(5,function()
@@ -1177,11 +1191,20 @@ for stat,t in pairs(Config.TRAININGS) do
             local bag=eq("saco",0,4,2,4.8,2.5,2.5,red)
             bag.Shape=Enum.PartType.Cylinder
             bag.Orientation=Vector3.new(0,0,90)
+            punchingBags[stat..":"..index]={part=bag,origin=bag.CFrame}
             eq("suporte",0,7,2,0.3,3,0.3,steel)
         else
-            eq("mesa",0,2.8,2,7,0.5,3,steel)
-            eq("base",0,1.6,2,5,2,1,navy)
-            local monitor=eq("monitor",0,4.1,3,5,2,0.4,navy)
+            eq("mesa",0,1.9,2,7,0.25,3,steel)
+            for _,dx in ipairs({-3,3}) do eq("perna mesa",dx,1.25,2,0.35,1.3,2.5,navy) end
+            eq("teclado",0,2.08,0.85,1.7,0.12,0.65,rubber)
+            for row=0,2 do for col=0,7 do
+                eq("tecla",-0.7+col*0.2,2.16,0.65+row*0.19,0.14,0.04,0.13,steel)
+            end end
+            eq("cadeira base",0,0.85,-0.8,1.6,0.25,1.6,steel)
+            eq("cadeira haste",0,1.05,-0.8,0.35,0.5,0.35,steel)
+            eq("cadeira assento",0,1.35,-0.8,1.5,0.2,1.4,navy)
+            eq("cadeira encosto",0,1.95,-1.45,1.5,1.1,0.2,navy)
+            local monitor=eq("monitor",0,2.85,3,3,1.5,0.3,navy)
             gymLabel(monitor,Enum.NormalId.Front,"SIMULADOR "..tier.label,t.color)
         end
     end
@@ -1287,13 +1310,19 @@ RunService.Heartbeat:Connect(function(dt)
             clearTraining(player,pose)
             if profiles[player] then push(player,"Treino cancelado.") end
         else
+            local bag=punchingBags[pose.key]
+            if bag then
+                local swing=0.14*math.abs(math.sin((os.clock()-pose.start)*(8+pose.index*0.5)))^3
+                local top=CFrame.new(bag.origin.Position+Vector3.new(0,2.4,0))
+                bag.part.CFrame=top*CFrame.Angles(-swing,0,0)*top:Inverse()*bag.origin
+            end
             for i,stripe in ipairs(treadmillBelts[pose.key] or {}) do
                 stripe.Position=Vector3.new(pose.position.X,1.69,pose.position.Z-3.5+((i-1)*0.875-(os.clock()-pose.start)*(3+pose.index))%7)
             end
         end
     end
     tickAccumulator += dt
-    if tickAccumulator < 0.12 then return end
+    if tickAccumulator < (next(trainingPose) and 0.04 or 0.12) then return end
     tickAccumulator = 0
     for player, models in pairs(followers) do
         local char = player.Character
@@ -1305,22 +1334,47 @@ RunService.Heartbeat:Connect(function(dt)
                     local destination = root.CFrame * CFrame.new((i - 2) * 2.6, 0.65, 3.7 + (i % 2))
                     if pose and pose.model==model then
                         local elapsed=os.clock()-pose.start
-                        local y=pose.attribute=="Speed" and 3.1 or 2.1
-                        local z=pose.position.Z
-                        if pose.attribute=="Strength" then z-=2.8 elseif pose.attribute=="Defense" or pose.attribute=="Intelligence" then z-=1.5 end
-                        destination=CFrame.new(pose.position.X,y+math.abs(math.sin(elapsed*9))*0.18,z)*CFrame.Angles(0,math.pi,0)
-                        for _,joint in ipairs(model:GetDescendants()) do
-                            if joint:IsA("Motor6D") then
-                                local angle=0
-                                if pose.attribute=="Speed" then
-                                    if joint.Name=="LeftHip" or joint.Name=="RightShoulder" then angle=math.sin(elapsed*9)*0.65 elseif joint.Name=="RightHip" or joint.Name=="LeftShoulder" then angle=-math.sin(elapsed*9)*0.65 end
-                                elseif pose.attribute=="Strength" and (joint.Name=="LeftElbow" or joint.Name=="RightElbow") then angle=-0.7-0.65*math.sin(elapsed*4)
-                                elseif pose.attribute=="Defense" then
-                                    if joint.Name=="LeftShoulder" then angle=-0.8-0.65*math.sin(elapsed*7) elseif joint.Name=="RightShoulder" then angle=-0.8+0.65*math.sin(elapsed*7) end
-                                elseif pose.attribute=="Intelligence" and (joint.Name=="LeftShoulder" or joint.Name=="RightShoulder") then angle=-0.6+0.12*math.sin(elapsed*8) end
-                                if joint:GetAttribute("TrainBase")==nil then joint:SetAttribute("TrainBase",joint.C0) end
-                                joint.C0=joint:GetAttribute("TrainBase")*CFrame.Angles(angle,0,0)
+                        local phase=elapsed*(8+pose.index*0.5)
+                        local y,z=2.1,pose.position.Z
+                        local bob=0
+                        if pose.attribute=="Speed" then y=3.1; bob=0.12*math.abs(math.sin(phase))
+                        elseif pose.attribute=="Strength" then z-=2.8; bob=0.06*math.sin(elapsed*4)
+                        elseif pose.attribute=="Defense" then z-=0.05; bob=0.05*math.sin(phase)
+                        else y=1.55; z-=0.8 end
+                        destination=CFrame.new(pose.position.X,y+bob,z)*CFrame.Angles(0,math.pi,0)
+                        for _,joint in ipairs(pose.joints) do
+                            local n=joint.Name
+                            local left=string.sub(n,1,4)=="Left"
+                            local side=left and 1 or -1
+                            local wave=math.sin(phase)*side
+                            local angle,yaw,roll=0,0,0
+                            if pose.attribute=="Speed" then
+                                if string.find(n,"Hip") then angle=0.8*wave
+                                elseif string.find(n,"Knee") then angle=0.15+0.9*math.max(0,-wave)
+                                elseif string.find(n,"Shoulder") then angle=-0.65*wave
+                                elseif string.find(n,"Elbow") then angle=-0.85-0.2*wave
+                                elseif n=="Waist" then angle=0.12 end
+                            elseif pose.attribute=="Strength" then
+                                local curl=(1-math.cos(elapsed*4))*0.5
+                                if string.find(n,"Elbow") then angle=-0.15-1.65*curl
+                                elseif string.find(n,"Shoulder") then angle=-0.12-0.18*curl
+                                elseif string.find(n,"Wrist") then angle=0.1*curl end
+                            elseif pose.attribute=="Defense" then
+                                local punch=math.max(0,wave)^3
+                                if string.find(n,"Shoulder") then angle=-0.65-0.85*punch; yaw=side*0.12
+                                elseif string.find(n,"Elbow") then angle=-1.35*(1-punch)
+                                elseif n=="Waist" then yaw=0.18*math.sin(phase)
+                                elseif string.find(n,"Knee") then angle=0.18 end
+                            else
+                                if string.find(n,"Hip") then angle=-math.pi/2
+                                elseif string.find(n,"Knee") then angle=math.pi/2
+                                elseif string.find(n,"Shoulder") then angle=-0.65
+                                elseif string.find(n,"Elbow") then angle=-0.75+0.10*wave
+                                elseif string.find(n,"Wrist") then angle=0.15*wave
+                                elseif n=="Waist" then angle=0.08 end
                             end
+                            local base=joint:GetAttribute("TrainBase")
+                            if typeof(base)=="CFrame" then joint.C0=base*CFrame.Angles(angle,yaw,roll) end
                         end
                     else
                         for _,joint in ipairs(model:GetDescendants()) do
