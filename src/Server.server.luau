@@ -312,19 +312,35 @@ local function refreshLabels(player: Player)
     end
 end
 
+local trainingPose: {[Player]: any} = {}
+local occupiedEquipment: {[string]: Player} = {}
 local function train(player: Player, attribute: string, tierIndex: number?)
     local t = Config.TRAININGS[attribute]
     local d = profiles[player]
     local index = tierIndex or 1
     local tier = Config.TRAIN_TIERS[index]
     if not t or not d or not tier or busy[player] then return end
-    local position = tierIndex and Config.EquipmentPosition(attribute,index) or t.position
+    local position = Config.EquipmentPosition(attribute,index)
     if not within(player, position, Config.TRAIN_DISTANCE) then return end
     if d.Rebirths < tier.rebirths then
         push(player,"Bloqueado: precisa de "..tier.rebirths.." renascimentos.")
         return
     end
     if throttled(player, "Train", Config.TRAIN_COOLDOWN) then return end
+    local key=attribute..":"..index
+    if occupiedEquipment[key] then push(player,"Equipamento ocupado."); return end
+    local model=(followers[player] or {})[d.Active]
+    if not model or not model.Parent then return end
+    occupiedEquipment[key]=player
+    busy[player]=true
+    trainingPose[player]={model=model,position=position,attribute=attribute,start=os.clock()}
+    push(player,"Treinando "..t.label.." por 5 segundos...")
+    task.delay(5,function()
+    occupiedEquipment[key]=nil
+    trainingPose[player]=nil
+    busy[player]=nil
+    if profiles[player]~=d or player.Parent~=Players then return end
+    if not within(player,position,Config.TRAIN_DISTANCE) then push(player,"Treino cancelado: voce se afastou."); return end
     local mini = getMini(player)
     local before=mini[attribute]
     mini[attribute] = math.min(200, before + tier.stat)
@@ -335,6 +351,7 @@ local function train(player: Player, attribute: string, tierIndex: number?)
     local grants = grantCompletedQuests(d)
     refreshLabels(player)
     push(player, "+"..(mini[attribute]-before).." "..t.label.." · +"..xp.." XP (base) · +5 moedas"..(levels>0 and " · SUBIU DE NÍVEL!" or "")..questSuffix(grants))
+    end)
 end
 local function rebirth(player:Player)
     local d=profiles[player]
@@ -989,7 +1006,9 @@ end
 for stat,t in pairs(Config.TRAININGS) do
     for index,tier in ipairs(Config.TRAIN_TIERS) do
         local pos=Config.EquipmentPosition(stat,index)
-        local anchor=part("Treino "..stat.." "..tier.label,Vector3.new(6,0.3,5),Vector3.new(pos.X,0.85,pos.Z),t.color,Enum.Material.Metal)
+        local anchor=part("Treino "..stat.." "..tier.label,Vector3.new(2,0.2,2),Vector3.new(pos.X,1,pos.Z-3),t.color,Enum.Material.Metal)
+        anchor.Transparency=1
+        anchor.CanCollide=false
         local name=Config.EQUIPMENT_NAMES[stat][index]
         prompt(anchor,"Treinar "..tier.label,name.." | "..tier.rebirths.." R | XP x"..tier.xp,function(player) train(player,stat,index) end)
     end
@@ -1057,132 +1076,86 @@ local function gymLabel(parent:Part,face:Enum.NormalId,label:string,color:Color3
     text.Font=Enum.Font.GothamBold
     text.Parent=gui
 end
-gymPart("fundacao",Vector3.new(120,0.5,40),Vector3.new(-9,0.25,70),ivory,Enum.Material.Marble)
-gymPart("parede posterior",Vector3.new(120,13,1),Vector3.new(-9,7,89.5),ivory,Enum.Material.Concrete)
-for _,x in ipairs({-68.5,50.5}) do
-    gymPart("lateral inferior",Vector3.new(1,3,39),Vector3.new(x,2,70),navy,Enum.Material.Concrete)
-    local window=gymPart("lateral vidro",Vector3.new(0.6,9,39),Vector3.new(x,8,70),glassBlue,Enum.Material.Glass)
+gymPart("fundacao",Vector3.new(216,0.5,62),Vector3.new(0,0.25,78),ivory,Enum.Material.Marble)
+gymPart("parede posterior",Vector3.new(216,15,1),Vector3.new(0,8,108.5),ivory,Enum.Material.Concrete)
+for _,x in ipairs({-107.5,107.5}) do
+    gymPart("lateral inferior",Vector3.new(1,3,61),Vector3.new(x,2,78),navy,Enum.Material.Concrete)
+    local window=gymPart("lateral vidro",Vector3.new(0.6,11,61),Vector3.new(x,9,78),glassBlue,Enum.Material.Glass)
     window.Transparency=0.48
 end
-for _,x in ipairs({-68,-39,-9,21,50}) do
-    for _,z in ipairs({51,89}) do
-        gymPart("coluna",Vector3.new(1.8,14,1.8),Vector3.new(x,7.5,z),ivory,Enum.Material.Concrete)
-        gymPart("base coluna",Vector3.new(2.5,0.8,2.5),Vector3.new(x,0.9,z),navy,Enum.Material.Marble)
-        gymPart("capitel",Vector3.new(2.6,0.5,2.6),Vector3.new(x,14,z),brass,Enum.Material.Metal)
+for _,x in ipairs({-107,-52,52,107}) do
+    for _,z in ipairs({48,108}) do
+        gymPart("coluna",Vector3.new(2,16,2),Vector3.new(x,8.5,z),ivory,Enum.Material.Concrete)
+        gymPart("capitel",Vector3.new(3,0.6,3),Vector3.new(x,16,z),brass,Enum.Material.Metal)
     end
 end
-gymPart("cobertura",Vector3.new(124,0.8,42),Vector3.new(-9,15,70),navy,Enum.Material.Metal)
-gymPart("cornija frontal",Vector3.new(124,1.1,1),Vector3.new(-9,14.5,49.5),brass,Enum.Material.Metal)
-local fascia=gymPart("letreiro",Vector3.new(47,4,0.6),Vector3.new(-9,12.2,50),navy,Enum.Material.Metal)
+gymPart("cobertura",Vector3.new(220,0.8,64),Vector3.new(0,17,78),navy,Enum.Material.Metal)
+gymPart("cornija frontal",Vector3.new(220,1,1),Vector3.new(0,16.5,46.5),brass,Enum.Material.Metal)
+local fascia=gymPart("letreiro",Vector3.new(54,4,0.6),Vector3.new(0,14,47),navy,Enum.Material.Metal)
 gymLabel(fascia,Enum.NormalId.Front,"ACADEMIA",brass)
-for stat,t in pairs(Config.TRAININGS) do
-    local x=t.position.X
-    gymPart("piso setor "..stat,Vector3.new(27,0.15,29),Vector3.new(x,0.58,72),navy,Enum.Material.SmoothPlastic)
-    local board=gymPart("painel "..stat,Vector3.new(24,3,0.4),Vector3.new(x,9.8,88.8),navy,Enum.Material.Metal)
-    gymLabel(board,Enum.NormalId.Front,string.upper(t.label),t.color)
-    gymPart("faixa "..stat,Vector3.new(24,0.25,0.5),Vector3.new(x,7.9,88.5),t.color,Enum.Material.SmoothPlastic)
-    for _,dx in ipairs({-10,10}) do
-        local lamp=decor("Academia luminaria",Vector3.new(0.5,0.2,23),Vector3.new(x+dx,14.4,70),ivory,Enum.Material.SmoothPlastic)
-        local light=Instance.new("SurfaceLight")
-        light.Face=Enum.NormalId.Bottom
-        light.Color=Color3.fromRGB(255,241,215)
-        light.Brightness=1.1
-        light.Range=22
-        light.Angle=100
-        light.Parent=lamp
-    end
-end
--- Phase 03.3B: equipment arranged behind the existing interaction pads.
 local steel=Color3.fromRGB(143,153,164)
 local rubber=Color3.fromRGB(36,39,45)
 local red=Color3.fromRGB(155,55,53)
-local function eq(name:string,x:number,y:number,z:number,w:number,h:number,d:number,color:Color3,material:Enum.Material?):Part
-    return decor("Equipamento "..name,Vector3.new(w,h,d),Vector3.new(x,y,z),color,material or Enum.Material.Metal)
-end
-local function cylinder(name:string,x:number,y:number,z:number,length:number,diameter:number,color:Color3,vertical:boolean?):Part
-    local p=eq(name,x,y,z,length,diameter,diameter,color)
-    p.Shape=Enum.PartType.Cylinder
-    if vertical then p.Orientation=Vector3.new(0,0,90) end
-    return p
-end
--- Strength: two bench presses and a dumbbell rack.
-for _,x in ipairs({-61,-47}) do
-    eq("supino base",x,1.05,81,4,0.6,7,steel)
-    for _,z in ipairs({79,83}) do
-        eq("supino suporte",x,1.9,z,0.8,2,0.8,steel)
+for stat,t in pairs(Config.TRAININGS) do
+    local x=t.position.X
+    gymPart("piso setor "..stat,Vector3.new(48,0.15,49),Vector3.new(x,0.58,78),navy,Enum.Material.SmoothPlastic)
+    local board=gymPart("painel "..stat,Vector3.new(40,3,0.4),Vector3.new(x,12,108),navy,Enum.Material.Metal)
+    gymLabel(board,Enum.NormalId.Front,string.upper(t.label),t.color)
+    for _,dx in ipairs({-17,17}) do
+        local lamp=decor("Academia luminaria",Vector3.new(0.5,0.2,48),Vector3.new(x+dx,16.4,78),ivory)
+        local light=Instance.new("SurfaceLight")
+        light.Face=Enum.NormalId.Bottom
+        light.Brightness=1.2
+        light.Range=25
+        light.Parent=lamp
     end
-    eq("supino estofado",x,3,81,2.8,0.7,6,red,Enum.Material.SmoothPlastic)
-    for _,dx in ipairs({-2.8,2.8}) do
-        eq("rack barra",x+dx,3.3,83,0.6,5.2,0.6,steel)
-        eq("gancho",x+dx,5.7,82.7,0.8,0.3,1.1,steel)
+    for index,tier in ipairs(Config.TRAIN_TIERS) do
+        local pos=Config.EquipmentPosition(stat,index)
+        local px,pz=pos.X,pos.Z
+        local function eq(name:string,dx:number,y:number,dz:number,w:number,h:number,d:number,color:Color3):Part
+            return decor("Equipamento "..stat.." "..index.." "..name,Vector3.new(w,h,d),Vector3.new(px+dx,y,pz+dz),color,Enum.Material.Metal)
+        end
+        local panel=eq("placa",0,5.5,5,11,2,0.3,navy)
+        gymLabel(panel,Enum.NormalId.Front,Config.EQUIPMENT_NAMES[stat][index].." | "..tier.rebirths.." R",t.color)
+        if stat=="Speed" then
+            eq("base",0,1.1,0,5,0.8,8,steel)
+            eq("correia",0,1.58,0,4,0.18,7,rubber)
+            for i=0,7 do
+                eq("faixa",0,1.69,-3.15+i*0.9,3.8,0.04,0.08,steel)
+            end
+            for _,dx in ipairs({-2.2,2.2}) do
+                eq("suporte",dx,3,3.5,0.4,3.5,0.4,steel)
+                eq("apoio",dx,4.5,1.5,0.4,0.4,4,steel)
+            end
+            local console=eq("console",0,4.7,3.5,4,1.2,0.4,navy)
+            gymLabel(console,Enum.NormalId.Front,"RUN  /  "..tier.label,t.color)
+        elseif stat=="Strength" then
+            eq("rack",0,1.3,3.5,8,1.2,2,steel)
+            for _,dx in ipairs({-2,2}) do
+                local bar=eq("halter",dx,2.2,3.5,2,0.2,0.2,steel)
+                bar.Shape=Enum.PartType.Cylinder
+                for _,side in ipairs({-1,1}) do
+                    local weight=eq("peso",dx+side*0.8,2.2,3.5,0.45,1+index*0.12,1+index*0.12,rubber)
+                    weight.Shape=Enum.PartType.Cylinder
+                end
+            end
+            if index>1 then
+                eq("banco base",0,1.1,0,3,0.8,5,steel)
+                eq("banco",0,2,0,2.6,0.5,5,red)
+            end
+        elseif stat=="Defense" then
+            local bag=eq("saco",0,4,2,4.8,2.5,2.5,red)
+            bag.Shape=Enum.PartType.Cylinder
+            bag.Orientation=Vector3.new(0,0,90)
+            eq("suporte",0,7,2,0.3,3,0.3,steel)
+        else
+            eq("mesa",0,2.8,2,7,0.5,3,steel)
+            eq("base",0,1.6,2,5,2,1,navy)
+            local monitor=eq("monitor",0,4.1,3,5,2,0.4,navy)
+            gymLabel(monitor,Enum.NormalId.Front,"SIMULADOR "..tier.label,t.color)
+        end
     end
-    cylinder("barra supino",x,5.95,82.7,8,0.25,steel)
-    for _,dx in ipairs({-3.4,3.4}) do
-        cylinder("anilha",x+dx,5.95,82.7,0.6,2.4,rubber)
-    end
 end
-eq("rack halteres", -54,1.5,86,10,1.7,2,steel)
-for i=0,3 do
-    local x=-57.6+i*2.4
-    cylinder("halter cabo",x,2.7,86,1.8,0.18,steel)
-    for _,dx in ipairs({-0.7,0.7}) do
-        cylinder("halter peso",x+dx,2.7,86,0.35,0.8+i*0.12,rubber)
-    end
-end
--- Speed: three treadmills with rails and digital consoles.
-for _,x in ipairs({-33,-24,-15}) do
-    eq("esteira base",x,1.1,81,5,0.8,9,steel)
-    eq("esteira correia",x,1.58,81,3.8,0.18,7.8,rubber,Enum.Material.SmoothPlastic)
-    for i=0,7 do
-        eq("esteira textura",x,1.69,77.7+i*0.9,3.6,0.04,0.06,steel)
-    end
-    for _,dx in ipairs({-2.2,2.2}) do
-        eq("esteira coluna",x+dx,3.1,84.5,0.35,3.5,0.35,steel)
-        eq("esteira apoio",x+dx,4.6,82.5,0.35,0.35,4.2,steel)
-    end
-    local console=eq("esteira console",x,4.8,84.5,4,1.2,0.45,navy)
-    gymLabel(console,Enum.NormalId.Front,"0.0 km/h",Color3.fromRGB(65,225,160))
-end
-for i=0,8 do
-    eq("pista marca", -24,0.69,54+i*1.2,5,0.04,0.12,ivory,Enum.Material.SmoothPlastic)
-end
--- Intelligence: research desks, screens and a holographic simulator.
-for _,x in ipairs({-3,6,15}) do
-    eq("mesa pesquisa",x,3,82,6,0.35,3.5,steel)
-    for _,dx in ipairs({-2.5,2.5}) do
-        eq("mesa perna",x+dx,1.7,82,0.4,2.5,2.5,navy)
-    end
-    local monitor=eq("monitor",x,4.8,83,4.5,2.5,0.35,navy)
-    gymLabel(monitor,Enum.NormalId.Front,"SIMULADOR\n[ ONLINE ]",Color3.fromRGB(157,125,255))
-    eq("monitor suporte",x,3.55,83,0.5,0.9,0.5,steel)
-    eq("teclado",x,3.25,81.2,3,0.15,1,rubber)
-    eq("cadeira base",x,1,78.7,2.4,0.3,2.4,steel)
-    eq("cadeira suporte",x,1.7,78.7,0.5,1.2,0.5,steel)
-    eq("cadeira assento",x,2.4,78.7,2.4,0.4,2.4,navy)
-    eq("cadeira encosto",x,3.3,77.6,2.4,2,0.35,navy)
-end
-cylinder("simulador base",6,1.1,86.5,0.8,4.5,steel,true)
-local holo=eq("holograma",6,4.3,86.5,2.6,2.6,2.6,Color3.fromRGB(157,125,255),Enum.Material.Neon)
-holo.Shape=Enum.PartType.Ball
-holo.Transparency=0.45
--- Defense: hanging punching bags and padded training dummies.
-for _,x in ipairs({27,36,45}) do
-    cylinder("saco pancada",x,5.3,83,4.5,2.4,red,true)
-    cylinder("saco faixa",x,6.9,83,0.35,2.48,rubber,true)
-    cylinder("saco faixa",x,3.7,83,0.35,2.48,rubber,true)
-    eq("saco corrente",x,10.8,83,0.15,6.8,0.15,steel)
-end
-for _,x in ipairs({27,45}) do
-    cylinder("boneco base",x,1.1,77.8,0.8,3.2,rubber,true)
-    cylinder("boneco haste",x,2.8,77.8,3,0.45,steel,true)
-    local torso=eq("boneco torso",x,4.5,77.8,2.2,2.7,1.3,navy,Enum.Material.SmoothPlastic)
-    torso.Shape=Enum.PartType.Ball
-    local head=eq("boneco cabeca",x,6.3,77.8,1.3,1.3,1.3,navy,Enum.Material.SmoothPlastic)
-    head.Shape=Enum.PartType.Ball
-    local target=eq("boneco alvo",x,4.5,77.05,0.9,0.9,0.15,red,Enum.Material.SmoothPlastic)
-    target.Shape=Enum.PartType.Ball
-end
--- Equipment is visual only until the animation phase; existing prompts remain accessible.
 -- Entrance stays open across all bays; no doors obstruct training prompts.
 local function arenaShell(name: string, center: Vector3, accent: Color3)
     pavilion(name, center, 22, 28, accent)
@@ -1288,7 +1261,27 @@ RunService.Heartbeat:Connect(function(dt)
         if root and root:IsA("BasePart") then
             for i, model in ipairs(models) do
                 if model.Parent then
+                    local pose=trainingPose[player]
                     local destination = root.CFrame * CFrame.new((i - 2) * 2.6, 0.65, 3.7 + (i % 2))
+                    if pose and pose.model==model then
+                        local elapsed=os.clock()-pose.start
+                        local y=pose.attribute=="Speed" and 3.1 or 2.1
+                        destination=CFrame.new(pose.position.X,y+math.abs(math.sin(elapsed*9))*0.18,pose.position.Z)*CFrame.Angles(0,math.pi,0)
+                        for _,joint in ipairs(model:GetDescendants()) do
+                            if joint:IsA("Motor6D") then
+                                local angle=0
+                                if pose.attribute=="Speed" then
+                                    if joint.Name=="LeftHip" or joint.Name=="RightShoulder" then angle=math.sin(elapsed*9)*0.65 elseif joint.Name=="RightHip" or joint.Name=="LeftShoulder" then angle=-math.sin(elapsed*9)*0.65 end
+                                elseif pose.attribute=="Strength" and (joint.Name=="LeftElbow" or joint.Name=="RightElbow") then angle=-0.7-0.65*math.sin(elapsed*4) end
+                                if joint:GetAttribute("TrainBase")==nil then joint:SetAttribute("TrainBase",joint.C0) end
+                                joint.C0=joint:GetAttribute("TrainBase")*CFrame.Angles(angle,0,0)
+                            end
+                        end
+                    else
+                        for _,joint in ipairs(model:GetDescendants()) do
+                            if joint:IsA("Motor6D") then local base=joint:GetAttribute("TrainBase"); if typeof(base)=="CFrame" then joint.C0=base; joint:SetAttribute("TrainBase",nil) end end
+                        end
+                    end
                     model:PivotTo(model:GetPivot():Lerp(destination, 0.28))
                     if vipOwned[player] and not model:FindFirstChild("VIP_Glow") then
                         local hl = Instance.new("Highlight")
