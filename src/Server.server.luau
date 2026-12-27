@@ -831,6 +831,34 @@ for _,side in ipairs({-1,1}) do
         hill(-135+i*54,side*(180+rng:NextNumber(0,18)),65,32+rng:NextNumber(0,35),60)
     end
 end
+-- Overlapping grassy mountain ranges behind the existing rocky foreground.
+-- Separate deterministic generator preserves all existing park decorations.
+local mountainRng = Random.new(620)
+local function greenMountain(x:number,z:number,w:number,h:number,d:number,tone:number)
+    local mountain=plazaPiece("Montanha verde",Vector3.new(w,h*2,d),Vector3.new(x,-12,z),Color3.fromRGB(65+tone,112+tone,60+tone),Enum.Material.Grass)
+    mountain.Shape=Enum.PartType.Ball
+    mountain.CastShadow=false
+end
+for _,side in ipairs({-1,1}) do
+    for i=-3,3 do
+        local t=i*105
+        local h=mountainRng:NextNumber(105,165)
+        greenMountain(side*300,t,195,h,190,mountainRng:NextInteger(0,24))
+        greenMountain(t,side*300,190,mountainRng:NextNumber(105,165),195,mountainRng:NextInteger(0,24))
+    end
+    for i=-2,2 do
+        local t=i*160
+        greenMountain(side*465,t,310,mountainRng:NextNumber(175,245),300,mountainRng:NextInteger(0,12))
+        greenMountain(t,side*465,300,mountainRng:NextNumber(175,245),310,mountainRng:NextInteger(0,12))
+    end
+end
+-- Close diagonal gaps in the mountain silhouette.
+for _,x in ipairs({-1,1}) do
+    for _,z in ipairs({-1,1}) do
+        greenMountain(x*320,z*320,260,155,260,12)
+        greenMountain(x*465,z*465,340,225,340,4)
+    end
+end
 -- Two park wings: grass, water gardens, bridges and winding paths.
 for _,side in ipairs({-1,1}) do
     local x=side*89
