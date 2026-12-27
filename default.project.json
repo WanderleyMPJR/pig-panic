@@ -6,18 +6,27 @@
       "$className": "ReplicatedStorage",
       "MiniMeShared": {
         "$className": "Folder",
-        "Config": { "$path": "src/Config.luau" }
+        "Config": {
+          "$path": "src/Config.luau"
+        }
       }
     },
     "ServerScriptService": {
       "$className": "ServerScriptService",
-      "MiniMeServer": { "$path": "src/Server.server.luau" }
+      "MiniMeServer": {
+        "$path": "src/Server.server.luau"
+      },
+      "MuriloStudioSyncTest": {
+        "$path": "src/SyncTest.server.luau"
+      }
     },
     "StarterPlayer": {
       "$className": "StarterPlayer",
       "StarterPlayerScripts": {
         "$className": "StarterPlayerScripts",
-        "MiniMeClient": { "$path": "src/Client.client.luau" }
+        "MiniMeClient": {
+          "$path": "src/Client.client.luau"
+        }
       }
     }
   }
