@@ -562,25 +562,53 @@ local function award(player: Player, victory: boolean, pvp: boolean)
     refreshLabels(player)
     push(player, (victory and "VITÓRIA!" or "DERROTA!") .. " " .. (victory and (pvp and "+60" or "+35") or (pvp and "+15" or "+10")) .. " moedas, XP de arena." .. (levels > 0 and " Subiu de nível!" or "") .. questSuffix(grants))
 end
-local function beginPvE(player: Player)
+local FOREST_CENTER=Vector3.new(0,0,650)
+local FOREST_ENTRY=FOREST_CENTER+Vector3.new(0,4,-78)
+local function travel(player: Player, destination: Vector3)
     if busy[player] or not profiles[player] then return end
-    if not within(player, Config.ARENA_PVE_POS, Config.ARENA_DISTANCE) then push(player, "Vá até a Arena PvE."); return end
-    if throttled(player, "PvE", 12) then return end
-    busy[player] = true
-    push(player, "Arena PvE iniciada! Seu Mini-Me enfrentará o robô de treino.")
-    task.delay(2, function()
-        if player.Parent ~= Players or not profiles[player] then return end
-        local mini = getMini(player)
-        local bot = defaultMini()
-        bot.Class = ({"Warrior", "Ninja", "Mage", "Tank", "Scientist"})[math.random(1, 5)]
-        bot.Level = math.max(1, mini.Level - 1 + math.random(0, 2))
-        for _, stat in ipairs({"Strength", "Speed", "Intelligence", "Defense"}) do
-            bot[stat] = math.max(3, mini[stat] - 3 + math.random(0, 5))
+    local char=player.Character
+    local hum=char and char:FindFirstChildOfClass("Humanoid")
+    if not char or not hum or hum.Health<=0 then return end
+    char:PivotTo(CFrame.new(destination))
+    for i,model in ipairs(followers[player] or {}) do
+        if model.Parent then model:PivotTo(CFrame.new(destination+Vector3.new((i-2)*2.6,0,4))) end
+    end
+end
+local function beginPvE(player: Player)
+    if not within(player,Config.ARENA_PVE_POS,Config.ARENA_DISTANCE) then push(player,"Va ate o portal PvE."); return end
+    travel(player,FOREST_ENTRY)
+end
+local function forestFight(player: Player, enemy: any)
+    if busy[player] or not profiles[player] or enemy.owner or not within(player,enemy.position,12) then return end
+    local d=profiles[player]
+    local mini=getMini(player)
+    enemy.owner=player
+    busy[player]=true
+    enemy.prompt.Enabled=false
+    push(player,"Enfrentando "..enemy.name.."!")
+    task.delay(2,function()
+        enemy.owner=nil
+        local hum=player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+        if profiles[player]~=d or not hum or hum.Health<=0 or not within(player,enemy.position,16) then
+            enemy.prompt.Enabled=true
+            if profiles[player]==d then busy[player]=nil end
+            return
         end
-        local victory, report = duel(mini, bot)
-        busy[player] = false
-        award(player, victory, false)
-        sendBattleLog(player, report, victory, "Robo de treino", false)
+        local bot=defaultMini()
+        bot.Level=enemy.level
+        bot.Class=enemy.class
+        for _,stat in ipairs({"Strength","Speed","Intelligence","Defense"}) do bot[stat]=enemy.stat end
+        local victory,report=duel(mini,bot)
+        busy[player]=nil
+        award(player,victory,false)
+        sendBattleLog(player,report,victory,enemy.name,false)
+        if victory then
+            for _,p in ipairs(enemy.parts) do p.Transparency=1 end
+            task.delay(8,function()
+                for _,p in ipairs(enemy.parts) do p.Transparency=0 end
+                enemy.prompt.Enabled=true
+            end)
+        else enemy.prompt.Enabled=true end
     end)
 end
 local function queuePvP(player: Player)
@@ -1100,8 +1128,8 @@ local lab = part("Laboratorio de clones", Vector3.new(15, 1, 14), Config.LAB_POS
 sign(lab, "LABORATÓRIO\nCRIAR NOVOS MINI-MES")
 prompt(lab, "Criar clone", "Laboratório", unlockSlot)
 local pve = part("Arena PvE", Vector3.new(18, 1, 16), Config.ARENA_PVE_POS, Color3.fromRGB(255, 119, 130), Enum.Material.SmoothPlastic)
-sign(pve, "ARENA PvE\nMINI-ME vs ROBÔ")
-prompt(pve, "Lutar contra robô", "Arena PvE", beginPvE)
+sign(pve, "PORTAL PvE\nBOSQUE DOS INICIANTES")
+prompt(pve, "Viajar ao bosque", "Mundo 01", beginPvE)
 local pvp = part("Arena PvP", Vector3.new(18, 1, 16), Config.ARENA_PVP_POS, Color3.fromRGB(168, 122, 249), Enum.Material.SmoothPlastic)
 sign(pvp, "ARENA PvP\nDESAFIE OUTRO JOGADOR")
 prompt(pvp, "Entrar na fila", "Arena PvP", queuePvP)
@@ -1264,7 +1292,62 @@ local function arenaShell(name: string, center: Vector3, accent: Color3)
         decor(name .. " faixa", Vector3.new(16, 0.12, 0.6), Vector3.new(center.X, 0.24, center.Z+dz*12), accent, Enum.Material.Metal)
     end
 end
-arenaShell("Estadio PvE", Config.ARENA_PVE_POS, Color3.fromRGB(255,119,130))
+-- Forest world: separate region in the same server, no published place required.
+local function forestPortal(center: Vector3, name: string)
+    for _,side in ipairs({-1,1}) do
+        part(name.." coluna",Vector3.new(1.5,8,2),center+Vector3.new(side*4,4,0),Color3.fromRGB(74,92,87),Enum.Material.Slate)
+    end
+    part(name.." arco",Vector3.new(9.5,1.5,2),center+Vector3.new(0,8,0),Color3.fromRGB(74,92,87),Enum.Material.Slate)
+    local glow=decor(name.." energia",Vector3.new(6.5,7,0.5),center+Vector3.new(0,4,0),Color3.fromRGB(73,235,177),Enum.Material.Neon)
+    glow.Transparency=0.35
+end
+forestPortal(Vector3.new(Config.ARENA_PVE_POS.X,0.5,Config.ARENA_PVE_POS.Z+4),"Portal Bosque")
+part("Bosque solo",Vector3.new(190,2,190),FOREST_CENTER-Vector3.new(0,1,0),Color3.fromRGB(75,126,62),Enum.Material.Grass)
+for _,side in ipairs({-1,1}) do
+    boundary("Bosque limite",Vector3.new(2,80,190),FOREST_CENTER+Vector3.new(side*95,39,0))
+    boundary("Bosque limite",Vector3.new(190,80,2),FOREST_CENTER+Vector3.new(0,39,side*95))
+end
+for i=0,8 do
+    decor("Bosque trilha",Vector3.new(13,0.12,19),FOREST_CENTER+Vector3.new(math.sin(i*0.8)*8,0.08,-76+i*19),Color3.fromRGB(155,132,92),Enum.Material.Ground)
+end
+local forestRandom=Random.new(1201)
+for i=1,42 do
+    local x=forestRandom:NextNumber(24,88)*(i%2==0 and 1 or -1)
+    local z=forestRandom:NextNumber(-86,86)
+    local h=forestRandom:NextNumber(7,13)
+    part("Bosque tronco",Vector3.new(2,h,2),FOREST_CENTER+Vector3.new(x,h/2,z),Color3.fromRGB(101,72,44),Enum.Material.Wood)
+    for j=1,3 do
+        local leaf=decor("Bosque copa",Vector3.new(9,6,9),FOREST_CENTER+Vector3.new(x+(j-2)*2,h+j,z),Color3.fromRGB(40+j*12,105+j*12,49),Enum.Material.Grass)
+        leaf.Shape=Enum.PartType.Ball
+    end
+end
+local exitBase=part("Bosque retorno",Vector3.new(10,0.5,8),FOREST_CENTER+Vector3.new(0,0.25,-85),Color3.fromRGB(65,120,105),Enum.Material.Slate)
+forestPortal(FOREST_CENTER+Vector3.new(0,0.5,-88),"Portal Cidade")
+sign(exitBase,"VOLTAR A CIDADE")
+prompt(exitBase,"Voltar","Cidade principal",function(player)
+    if within(player,exitBase.Position,12) then travel(player,Config.ARENA_PVE_POS+Vector3.new(0,4,-8)) end
+end)
+local enemyTypes={
+    {name="Slime",level=1,stat=3,class="Warrior",color=Color3.fromRGB(94,213,105),z=-48},
+    {name="Goblin",level=5,stat=8,class="Ninja",color=Color3.fromRGB(117,157,69),z=0},
+    {name="Golem",level=10,stat=14,class="Tank",color=Color3.fromRGB(126,119,107),z=49},
+}
+for _,kind in ipairs(enemyTypes) do
+    for _,x in ipairs({-17,17}) do
+        local pos=FOREST_CENTER+Vector3.new(x,2,kind.z)
+        local body=decor(kind.name,Vector3.new(3.4,3.4,3.4),pos,kind.color,Enum.Material.SmoothPlastic)
+        body.Shape=kind.level==1 and Enum.PartType.Ball or Enum.PartType.Block
+        local pieces={body}
+        for _,side in ipairs({-1,1}) do
+            local eye=decor(kind.name.." olho",Vector3.new(0.4,0.5,0.2),pos+Vector3.new(side*0.65,0.4,-1.55),Color3.fromRGB(25,30,32))
+            table.insert(pieces,eye)
+        end
+        sign(body,kind.name.." | NIVEL "..kind.level)
+        local enemy={name=kind.name,level=kind.level,stat=kind.stat,class=kind.class,position=pos,parts=pieces}
+        prompt(body,"Enfrentar",kind.name,function(player) forestFight(player,enemy) end)
+        enemy.prompt=body:FindFirstChildOfClass("ProximityPrompt")
+    end
+end
 arenaShell("Estadio PvP", Config.ARENA_PVP_POS, Color3.fromRGB(168,122,249))
 pavilion("Centro de clonagem", Config.LAB_POS, 30, 26, cyan)
 for _, side in ipairs({-1, 1}) do
