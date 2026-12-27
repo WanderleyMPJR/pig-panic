@@ -506,10 +506,33 @@ end
 part("Base", Vector3.new(275, 1, 250), Vector3.new(0, -0.5, 0), Color3.fromRGB(28, 38, 65))
 -- Campus foundation: preserve all existing interaction coordinates.
 local Lighting = game:GetService("Lighting")
-Lighting.ClockTime = 14
-Lighting.Brightness = 2
+Lighting.ClockTime = 15.5
+Lighting.Brightness = 2.2
 Lighting.GlobalShadows = true
-Lighting.OutdoorAmbient = Color3.fromRGB(145,145,145)
+Lighting.ShadowSoftness = 0.35
+Lighting.OutdoorAmbient = Color3.fromRGB(112,123,139)
+Lighting.Ambient = Color3.fromRGB(94,101,115)
+Lighting.EnvironmentDiffuseScale = 0.65
+Lighting.EnvironmentSpecularScale = 0.8
+local function plazaEffect(className: string,name: string)
+    local old = Lighting:FindFirstChild(name)
+    if old then old:Destroy() end
+    local effect = Instance.new(className)
+    effect.Name = name
+    effect.Parent = Lighting
+    return effect
+end
+local grading = plazaEffect("ColorCorrectionEffect","MiniMeColorGrade") :: ColorCorrectionEffect
+grading.Contrast = 0.06
+grading.Saturation = 0.04
+grading.TintColor = Color3.fromRGB(255,249,239)
+local bloom = plazaEffect("BloomEffect","MiniMeSoftBloom") :: BloomEffect
+bloom.Intensity = 0.12
+bloom.Size = 20
+bloom.Threshold = 2
+local rays = plazaEffect("SunRaysEffect","MiniMeSunRays") :: SunRaysEffect
+rays.Intensity = 0.035
+rays.Spread = 0.7
 local asphalt = Color3.fromRGB(48, 55, 72)
 local concrete = Color3.fromRGB(104, 117, 140)
 local cyan = Color3.fromRGB(75, 220, 255)
@@ -739,15 +762,60 @@ for _, x in ipairs({-30,30}) do
             local root = Vector3.new(x,8,z)
             local branch = plazaPiece("Galho",Vector3.new(0.8,(tip-root).Magnitude,0.8),(tip+root)/2,wood,Enum.Material.Wood)
             branch.CFrame = CFrame.lookAt((tip+root)/2,tip)*CFrame.Angles(math.pi/2,0,0)
-            local leaf = plazaPiece("Copa",Vector3.new(8,7,8),tip,Color3.fromRGB(48+i*8,105+i*9,67+i*5),Enum.Material.Grass)
+            local leaf = plazaPiece("Copa",Vector3.new(8,6,8),tip,Color3.fromRGB(48+i*8,105+i*9,67+i*5),Enum.Material.SmoothPlastic)
             leaf.Shape = Enum.PartType.Ball
         end
-        local crown = plazaPiece("Copa superior",Vector3.new(10,7,10),Vector3.new(x,16,z),Color3.fromRGB(86,157,88),Enum.Material.Grass)
+        local crown = plazaPiece("Copa superior",Vector3.new(10,7,10),Vector3.new(x,16,z),Color3.fromRGB(86,157,88),Enum.Material.SmoothPlastic)
         crown.Shape = Enum.PartType.Ball
         for i=1,12 do
             local angle = i*math.pi/6
             local flower = plazaPiece("Flor",Vector3.new(0.8,0.8,0.8),Vector3.new(x+math.cos(angle)*5.8,1.5,z+math.sin(angle)*5.8),i%2==0 and Color3.fromRGB(232,143,168) or Color3.fromRGB(244,205,100),Enum.Material.SmoothPlastic)
             flower.Shape = Enum.PartType.Ball
+        end
+    end
+end
+-- Fine plaza details: inset border, warm park lanterns, shrubs and flower petals.
+for _, side in ipairs({-1,1}) do
+    plazaPiece("Praca moldura",Vector3.new(78,0.09,0.65),Vector3.new(0,0.45,side*39),gold,Enum.Material.Metal)
+    plazaPiece("Praca moldura",Vector3.new(0.65,0.09,78),Vector3.new(side*39,0.45,0),gold,Enum.Material.Metal)
+    for _, z in ipairs({-15,15}) do
+        local x = side*32
+        disc("Poste base",x,z,2.2,0.45,0.65,darkStone,Enum.Material.Metal)
+        disc("Poste coluna",x,z,0.45,7,4.2,darkStone,Enum.Material.Metal)
+        disc("Poste detalhe",x,z,0.85,0.22,6.9,gold,Enum.Material.Metal)
+        local lamp = plazaPiece("Lanterna vidro",Vector3.new(1.25,1.6,1.25),Vector3.new(x,8,z),Color3.fromRGB(255,226,170),Enum.Material.Glass)
+        lamp.Transparency = 0.18
+        for _, dx in ipairs({-0.65,0.65}) do
+            for _, dz in ipairs({-0.65,0.65}) do
+                plazaPiece("Lanterna moldura",Vector3.new(0.12,1.7,0.12),Vector3.new(x+dx,8,z+dz),darkStone,Enum.Material.Metal)
+            end
+        end
+        disc("Lanterna teto",x,z,1.9,0.35,8.95,darkStone,Enum.Material.Metal)
+        local light = Instance.new("PointLight")
+        light.Color = Color3.fromRGB(255,224,175)
+        light.Brightness = 0.7
+        light.Range = 11
+        light.Shadows = true
+        light.Parent = lamp
+    end
+end
+for _, x in ipairs({-30,30}) do
+    for _, z in ipairs({-30,30}) do
+        for i=0,7 do
+            local angle = i*math.pi/4
+            local bx,bz = x+math.cos(angle)*4.3,z+math.sin(angle)*4.3
+            local shrub = plazaPiece("Arbusto",Vector3.new(2.5,1.6,2.5),Vector3.new(bx,1.65,bz),Color3.fromRGB(56,116,68),Enum.Material.SmoothPlastic)
+            shrub.Shape = Enum.PartType.Ball
+        end
+        for i=0,11 do
+            local angle = i*math.pi/6
+            local px,pz = x+math.cos(angle)*5.8,z+math.sin(angle)*5.8
+            plazaPiece("Flor haste",Vector3.new(0.12,0.75,0.12),Vector3.new(px,1.35,pz),Color3.fromRGB(53,112,55))
+            for j=0,4 do
+                local petalAngle = j*math.pi*2/5
+                local petal = plazaPiece("Flor petala",Vector3.new(0.38,0.2,0.38),Vector3.new(px+math.cos(petalAngle)*0.3,1.85,pz+math.sin(petalAngle)*0.3),i%2==0 and Color3.fromRGB(239,151,180) or Color3.fromRGB(255,222,128),Enum.Material.SmoothPlastic)
+                petal.Shape = Enum.PartType.Ball
+            end
         end
     end
 end
