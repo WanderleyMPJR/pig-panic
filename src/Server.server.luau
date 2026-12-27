@@ -618,26 +618,84 @@ spawn.Duration = 0
 spawn.Parent = worldFolder
 local decal = spawn:FindFirstChildOfClass("Decal")
 if decal then decal:Destroy() end
--- Fountain off the main axis; glass water surface and decorative spray.
+-- Architectural fountain: open basin, layered stone and animated curved jets.
 local fx,fz = 0,-25
-disc("Fonte base",fx,fz,15,0.5,0.55,darkStone,Enum.Material.Marble)
-disc("Fonte borda",fx,fz,14,0.65,1.05,stone,Enum.Material.Marble)
-local water = disc("Espelho de agua",fx,fz,12.5,0.12,1.43,Color3.fromRGB(63,166,191),Enum.Material.Glass)
-water.Transparency = 0.25
-disc("Fonte pedestal",fx,fz,3,3,2.9,stone,Enum.Material.Marble)
-disc("Fonte taca",fx,fz,6,0.5,4.55,stone,Enum.Material.Marble)
-local jet = plazaPiece("Jato fonte",Vector3.new(0.35,3,0.35),Vector3.new(fx,6,fz),Color3.fromRGB(156,221,239),Enum.Material.Glass)
-jet.Transparency = 0.25
+local fountainStone = Color3.fromRGB(225,220,205)
+disc("Fonte fundacao",fx,fz,19,0.3,0.55,darkStone,Enum.Material.Slate)
+disc("Fonte degrau",fx,fz,18,0.3,0.85,fountainStone,Enum.Material.Marble)
+disc("Fonte fundo",fx,fz,16,0.25,1.1,Color3.fromRGB(44,112,135),Enum.Material.SmoothPlastic)
+local water = disc("Fonte agua",fx,fz,15.5,0.08,1.55,Color3.fromRGB(73,174,196),Enum.Material.Glass)
+water.Transparency = 0.28
+water.CanCollide = false
+local function fountainRing(name: string,radius: number,y: number,height: number,depth: number,color: Color3,mat: Enum.Material)
+    for i=0,47 do
+        local angle = i*math.pi*2/48
+        local p = part(name,Vector3.new(2*radius*math.tan(math.pi/48)+0.04,height,depth),Vector3.new(fx+math.sin(angle)*radius,y,fz+math.cos(angle)*radius),color,mat)
+        p.Orientation = Vector3.new(0,math.deg(angle),0)
+    end
+end
+fountainRing("Fonte parede",8,1.5,1.15,0.85,fountainStone,Enum.Material.Marble)
+fountainRing("Fonte acabamento",8,2.12,0.25,1.15,stone,Enum.Material.Marble)
+fountainRing("Fonte filete",8,1.95,0.12,1.18,gold,Enum.Material.Metal)
+disc("Fonte pedestal base",fx,fz,4.8,0.5,1.8,fountainStone,Enum.Material.Marble)
+disc("Fonte coluna",fx,fz,2.2,3.2,3.5,stone,Enum.Material.Marble)
+disc("Fonte capitel",fx,fz,3.5,0.4,5.1,gold,Enum.Material.Metal)
+disc("Fonte taca",fx,fz,5.8,0.55,5.55,fountainStone,Enum.Material.Marble)
+local upperWater = disc("Fonte agua superior",fx,fz,5.2,0.1,5.88,Color3.fromRGB(112,204,220),Enum.Material.Glass)
+upperWater.Transparency = 0.3
+upperWater.CanCollide = false
+local function fountainAttachment(pos: Vector3): Attachment
+    local p = plazaPiece("Fonte emissor",Vector3.new(0.1,0.1,0.1),pos,stone)
+    p.Transparency = 1
+    local att = Instance.new("Attachment")
+    att.Parent = p
+    return att
+end
+local function stream(from: Vector3,to: Vector3,curve: number)
+    local a = fountainAttachment(from)
+    local b = fountainAttachment(to)
+    local direction = (to-from).Unit
+    a.WorldCFrame = CFrame.lookAt(from,from+Vector3.new(direction.X,1,direction.Z))*CFrame.Angles(0,math.pi/2,0)
+    b.WorldCFrame = CFrame.lookAt(to,to+direction)*CFrame.Angles(0,math.pi/2,0)
+    local beam = Instance.new("Beam")
+    beam.Attachment0 = a
+    beam.Attachment1 = b
+    beam.CurveSize0 = curve
+    beam.CurveSize1 = curve*0.4
+    beam.Width0 = 0.19
+    beam.Width1 = 0.12
+    beam.Segments = 20
+    beam.FaceCamera = true
+    beam.Color = ColorSequence.new(Color3.fromRGB(186,232,244))
+    beam.Transparency = NumberSequence.new(0.28)
+    beam.Parent = a
+    local splash = Instance.new("ParticleEmitter")
+    splash.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+    splash.Rate = 12
+    splash.Lifetime = NumberRange.new(0.25,0.55)
+    splash.Speed = NumberRange.new(1,3)
+    splash.SpreadAngle = Vector2.new(55,55)
+    splash.Acceleration = Vector3.new(0,-10,0)
+    splash.Size = NumberSequence.new({NumberSequenceKeypoint.new(0,0.18),NumberSequenceKeypoint.new(1,0)})
+    splash.Color = ColorSequence.new(Color3.fromRGB(207,242,250))
+    splash.Parent = b
+end
+for i=0,7 do
+    local angle = i*math.pi/4
+    local dx,dz = math.cos(angle),math.sin(angle)
+    stream(Vector3.new(fx+dx*2.5,5.9,fz+dz*2.5),Vector3.new(fx+dx*5.8,1.65,fz+dz*5.8),3)
+end
+local topJet = fountainAttachment(Vector3.new(fx,6,fz))
 local spray = Instance.new("ParticleEmitter")
 spray.Texture = "rbxasset://textures/particles/sparkles_main.dds"
-spray.Color = ColorSequence.new(Color3.fromRGB(173,226,245))
-spray.Rate = 24
-spray.Lifetime = NumberRange.new(0.8,1.2)
-spray.Speed = NumberRange.new(4,6)
-spray.Acceleration = Vector3.new(0,-12,0)
-spray.SpreadAngle = Vector2.new(40,40)
-spray.Size = NumberSequence.new(0.18)
-spray.Parent = jet
+spray.Rate = 65
+spray.Lifetime = NumberRange.new(0.8,1.1)
+spray.Speed = NumberRange.new(8,10)
+spray.Acceleration = Vector3.new(0,-20,0)
+spray.SpreadAngle = Vector2.new(12,12)
+spray.Size = NumberSequence.new(0.14)
+spray.Color = ColorSequence.new(Color3.fromRGB(192,232,244))
+spray.Parent = topJet
 -- Full size benches: two actual Roblox Seats per bench.
 local function bench(x: number,z: number,angle: number)
     local cf = CFrame.new(x,0.4,z)*CFrame.Angles(0,angle,0)
