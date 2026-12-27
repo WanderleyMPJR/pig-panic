@@ -1371,8 +1371,16 @@ for _,z in ipairs({-70,-20,35,70}) do
         local pos=FOREST+Vector3.new(side*9,0.4,z)
         part("Poste madeira",Vector3.new(0.45,4,0.45),pos+Vector3.new(0,2,0),Color3.fromRGB(86,61,39),Enum.Material.Wood)
         local lamp=decor("Lanterna bosque",Vector3.new(0.85,0.85,0.85),pos+Vector3.new(0,4.1,0),Color3.fromRGB(255,194,100),Enum.Material.Neon)
-        local light=Instance.new("PointLight"); light.Color=lamp.Color; light.Range=12; light.Brightness=0.7; light.Parent=lamp
+        local light=Instance.new("PointLight"); light.Color=lamp.Color; light.Range=22; light.Brightness=1.8; light.Parent=lamp
     end
+end
+-- Additional warm pools of light around the lake and forest entrance.
+for _,offset in ipairs({Vector3.new(-63,0,82),Vector3.new(-8,0,82),Vector3.new(-35,0,62),Vector3.new(-35,0,101),Vector3.new(-6,0,-87),Vector3.new(6,0,-87)}) do
+    local pos=FOREST+offset
+    part("Poste noturno",Vector3.new(0.5,5,0.5),pos+Vector3.new(0,2.8,0),Color3.fromRGB(82,59,39),Enum.Material.Wood)
+    local lamp=decor("Luz noturna",Vector3.new(1,1,1),pos+Vector3.new(0,5.5,0),Color3.fromRGB(255,197,105),Enum.Material.Neon)
+    local light=Instance.new("PointLight")
+    light.Color=lamp.Color; light.Range=23; light.Brightness=2; light.Shadows=true; light.Parent=lamp
 end
 local back=part("Retorno cidade",Vector3.new(10,0.5,8),FOREST+Vector3.new(0,0.25,-95),Color3.fromRGB(75,113,95),Enum.Material.Slate)
 woodlandGate(FOREST+Vector3.new(0,0.5,-98))
