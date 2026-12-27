@@ -960,7 +960,7 @@ for _, x in ipairs({-30,30}) do
     end
 end
 for stat, t in pairs(Config.TRAININGS) do
-    local station = part("Treino " .. stat, Vector3.new(13, 1, 13), t.position, t.color, Enum.Material.SmoothPlastic)
+    local station = part("Treino " .. stat, Vector3.new(13, 1, 13), t.position, Color3.fromRGB(65,75,88), Enum.Material.SmoothPlastic)
     sign(station, "TREINAR " .. t.label .. "\n+1 STATUS | +12 XP | +5 $")
     prompt(station, "Treinar", t.label, function(player) train(player, stat) end)
 end
@@ -1004,12 +1004,65 @@ local function pavilion(name: string, center: Vector3, w: number, depth: number,
         decor(name .. " rodape",Vector3.new(0.8,2,depth),Vector3.new(x+side*w/2,1,z),shell,Enum.Material.Concrete)
     end
 end
-for stat, t in pairs(Config.TRAININGS) do
-    pavilion("Pavilhao " .. stat, t.position, 20, 20, t.color)
-    for _, side in ipairs({-1, 1}) do
-        decor("Banco " .. stat, Vector3.new(5, 1, 2), t.position + Vector3.new(side*7, -0.7, 8), trim, Enum.Material.Metal)
+-- Phase 03.3A: unified academy, open central circulation and four training bays.
+local ivory=Color3.fromRGB(231,229,218)
+local navy=Color3.fromRGB(39,54,73)
+local brass=Color3.fromRGB(190,155,83)
+local glassBlue=Color3.fromRGB(139,193,207)
+local function gymPart(name:string,size:Vector3,pos:Vector3,color:Color3,material:Enum.Material):Part
+    return part("Academia "..name,size,pos,color,material)
+end
+local function gymLabel(parent:Part,face:Enum.NormalId,label:string,color:Color3)
+    local gui=Instance.new("SurfaceGui")
+    gui.Face=face
+    gui.SizingMode=Enum.SurfaceGuiSizingMode.PixelsPerStud
+    gui.PixelsPerStud=35
+    gui.Parent=parent
+    local text=Instance.new("TextLabel")
+    text.Size=UDim2.fromScale(1,1)
+    text.BackgroundTransparency=1
+    text.Text=label
+    text.TextColor3=color
+    text.TextScaled=true
+    text.Font=Enum.Font.GothamBold
+    text.Parent=gui
+end
+gymPart("fundacao",Vector3.new(120,0.5,40),Vector3.new(-9,0.25,70),ivory,Enum.Material.Marble)
+gymPart("parede posterior",Vector3.new(120,13,1),Vector3.new(-9,7,89.5),ivory,Enum.Material.Concrete)
+for _,x in ipairs({-68.5,50.5}) do
+    gymPart("lateral inferior",Vector3.new(1,3,39),Vector3.new(x,2,70),navy,Enum.Material.Concrete)
+    local window=gymPart("lateral vidro",Vector3.new(0.6,9,39),Vector3.new(x,8,70),glassBlue,Enum.Material.Glass)
+    window.Transparency=0.48
+end
+for _,x in ipairs({-68,-39,-9,21,50}) do
+    for _,z in ipairs({51,89}) do
+        gymPart("coluna",Vector3.new(1.8,14,1.8),Vector3.new(x,7.5,z),ivory,Enum.Material.Concrete)
+        gymPart("base coluna",Vector3.new(2.5,0.8,2.5),Vector3.new(x,0.9,z),navy,Enum.Material.Marble)
+        gymPart("capitel",Vector3.new(2.6,0.5,2.6),Vector3.new(x,14,z),brass,Enum.Material.Metal)
     end
 end
+gymPart("cobertura",Vector3.new(124,0.8,42),Vector3.new(-9,15,70),navy,Enum.Material.Metal)
+gymPart("cornija frontal",Vector3.new(124,1.1,1),Vector3.new(-9,14.5,49.5),brass,Enum.Material.Metal)
+local fascia=gymPart("letreiro",Vector3.new(47,3,0.6),Vector3.new(-9,12.4,50),navy,Enum.Material.Metal)
+gymLabel(fascia,Enum.NormalId.Front,"MINI-ME  |  ACADEMIA",ivory)
+for stat,t in pairs(Config.TRAININGS) do
+    local x=t.position.X
+    gymPart("piso setor "..stat,Vector3.new(27,0.15,29),Vector3.new(x,0.58,72),navy,Enum.Material.SmoothPlastic)
+    local board=gymPart("painel "..stat,Vector3.new(24,3,0.4),Vector3.new(x,9.8,88.8),navy,Enum.Material.Metal)
+    gymLabel(board,Enum.NormalId.Front,string.upper(t.label),t.color)
+    gymPart("faixa "..stat,Vector3.new(24,0.25,0.5),Vector3.new(x,7.9,88.5),t.color,Enum.Material.SmoothPlastic)
+    for _,dx in ipairs({-10,10}) do
+        local lamp=decor("Academia luminaria",Vector3.new(0.5,0.2,23),Vector3.new(x+dx,14.4,70),ivory,Enum.Material.SmoothPlastic)
+        local light=Instance.new("SurfaceLight")
+        light.Face=Enum.NormalId.Bottom
+        light.Color=Color3.fromRGB(255,241,215)
+        light.Brightness=1.1
+        light.Range=22
+        light.Angle=100
+        light.Parent=lamp
+    end
+end
+-- Entrance stays open across all bays; no doors obstruct training prompts.
 local function arenaShell(name: string, center: Vector3, accent: Color3)
     pavilion(name, center, 22, 28, accent)
     for _, side in ipairs({-1, 1}) do
