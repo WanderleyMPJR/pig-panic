@@ -95,7 +95,7 @@ local function defaultMini(): any
     return { Class = "Warrior", Level = 1, XP = 0, Strength = 5, Speed = 5, Intelligence = 5, Defense = 5 }
 end
 local function defaultProfile(): any
-    return { Version = 2, Coins = 100, Wins = 0, Slots = 1, Active = 1, Minis = { defaultMini() }, Trains = 0, PvEWins = 0, QuestClaimed = {}, DailyClaimedDay = "" }
+    return { Version = 2, Rebirths = 0, Coins = 100, Wins = 0, Slots = 1, Active = 1, Minis = { defaultMini() }, Trains = 0, PvEWins = 0, QuestClaimed = {}, DailyClaimedDay = "" }
 end
 local function sanitNum(value: any, low: number, high: number, fallback: number): number
     if typeof(value) ~= "number" or value ~= value then return fallback end
@@ -104,6 +104,7 @@ end
 local function sanitize(raw: any): any
     local d = defaultProfile()
     if typeof(raw) ~= "table" then return d end
+    d.Rebirths = sanitNum(raw.Rebirths, 0, 100000, 0)
     d.Coins = sanitNum(raw.Coins, 0, 1000000000, 100)
     d.Wins = sanitNum(raw.Wins, 0, 100000000, 0)
     d.Trains = sanitNum(raw.Trains, 0, 100000000, 0)
@@ -188,6 +189,8 @@ local function push(player: Player, message: string?)
     if leaderstats then
         local coins = leaderstats:FindFirstChild("Coins")
         local wins = leaderstats:FindFirstChild("Wins")
+        local rebirths = leaderstats:FindFirstChild("Rebirths")
+        if rebirths and rebirths:IsA("IntValue") then rebirths.Value = profiles[player].Rebirths end
         if coins and coins:IsA("IntValue") then coins.Value = profiles[player].Coins end
         if wins and wins:IsA("IntValue") then wins.Value = profiles[player].Wins end
     end
@@ -309,20 +312,41 @@ local function refreshLabels(player: Player)
     end
 end
 
-local function train(player: Player, attribute: string)
+local function train(player: Player, attribute: string, tierIndex: number?)
     local t = Config.TRAININGS[attribute]
     local d = profiles[player]
-    if not t or not d or busy[player] then return end
-    if not within(player, t.position, Config.TRAIN_DISTANCE) then return end
+    local index = tierIndex or 1
+    local tier = Config.TRAIN_TIERS[index]
+    if not t or not d or not tier or busy[player] then return end
+    local position = tierIndex and Config.EquipmentPosition(attribute,index) or t.position
+    if not within(player, position, Config.TRAIN_DISTANCE) then return end
+    if d.Rebirths < tier.rebirths then
+        push(player,"Bloqueado: precisa de "..tier.rebirths.." renascimentos.")
+        return
+    end
     if throttled(player, "Train", Config.TRAIN_COOLDOWN) then return end
     local mini = getMini(player)
-    mini[attribute] = math.min(200, mini[attribute] + 1)
-    local levels = gainXP(mini, Config.TRAIN_XP)
+    local before=mini[attribute]
+    mini[attribute] = math.min(200, before + tier.stat)
+    local xp=math.floor(Config.TRAIN_XP*tier.xp)
+    local levels = gainXP(mini, xp)
     d.Coins += Config.TRAIN_COINS
     d.Trains += 1
     local grants = grantCompletedQuests(d)
     refreshLabels(player)
-    push(player, "+1 " .. t.label .. " · +12 XP · +5 moedas" .. (levels > 0 and " · SUBIU DE NÍVEL!" or "") .. questSuffix(grants))
+    push(player, "+"..(mini[attribute]-before).." "..t.label.." · +"..xp.." XP (base) · +5 moedas"..(levels>0 and " · SUBIU DE NÍVEL!" or "")..questSuffix(grants))
+end
+local function rebirth(player:Player)
+    local d=profiles[player]
+    if not d or busy[player] or throttled(player,"Rebirth",1) then return end
+    local mini=getMini(player)
+    if mini.Level<Config.MAX_LEVEL then push(player,"Renascimento exige nivel "..Config.MAX_LEVEL); return end
+    d.Rebirths+=1
+    mini.Level=1
+    mini.XP=0
+    for _,key in ipairs({"Strength","Speed","Intelligence","Defense"}) do mini[key]=5 end
+    refreshLabels(player)
+    push(player,"Renascimento concluido! Total: "..d.Rebirths)
 end
 local function unlockSlot(player: Player)
     local d = profiles[player]
@@ -964,6 +988,14 @@ for stat, t in pairs(Config.TRAININGS) do
     sign(station, "TREINAR " .. t.label .. "\n+1 STATUS | +12 XP | +5 $")
     prompt(station, "Treinar", t.label, function(player) train(player, stat) end)
 end
+for stat,t in pairs(Config.TRAININGS) do
+    for index,tier in ipairs(Config.TRAIN_TIERS) do
+        local pos=Config.EquipmentPosition(stat,index)
+        local anchor=part("Treino "..stat.." "..tier.label,Vector3.new(6,0.3,5),Vector3.new(pos.X,0.85,pos.Z),t.color,Enum.Material.Metal)
+        local name=Config.EQUIPMENT_NAMES[stat][index]
+        prompt(anchor,"Treinar "..tier.label,name.." | "..tier.rebirths.." R | XP x"..tier.xp,function(player) train(player,stat,index) end)
+    end
+end
 local lab = part("Laboratorio de clones", Vector3.new(15, 1, 14), Config.LAB_POS, Color3.fromRGB(246, 190, 91), Enum.Material.SmoothPlastic)
 sign(lab, "LABORATÓRIO\nCRIAR NOVOS MINI-MES")
 prompt(lab, "Criar clone", "Laboratório", unlockSlot)
@@ -1043,8 +1075,8 @@ for _,x in ipairs({-68,-39,-9,21,50}) do
 end
 gymPart("cobertura",Vector3.new(124,0.8,42),Vector3.new(-9,15,70),navy,Enum.Material.Metal)
 gymPart("cornija frontal",Vector3.new(124,1.1,1),Vector3.new(-9,14.5,49.5),brass,Enum.Material.Metal)
-local fascia=gymPart("letreiro",Vector3.new(47,3,0.6),Vector3.new(-9,12.4,50),navy,Enum.Material.Metal)
-gymLabel(fascia,Enum.NormalId.Front,"MINI-ME  |  ACADEMIA",ivory)
+local fascia=gymPart("letreiro",Vector3.new(47,4,0.6),Vector3.new(-9,12.2,50),navy,Enum.Material.Metal)
+gymLabel(fascia,Enum.NormalId.Front,"ACADEMIA",brass)
 for stat,t in pairs(Config.TRAININGS) do
     local x=t.position.X
     gymPart("piso setor "..stat,Vector3.new(27,0.15,29),Vector3.new(x,0.58,72),navy,Enum.Material.SmoothPlastic)
@@ -1062,6 +1094,97 @@ for stat,t in pairs(Config.TRAININGS) do
         light.Parent=lamp
     end
 end
+-- Phase 03.3B: equipment arranged behind the existing interaction pads.
+local steel=Color3.fromRGB(143,153,164)
+local rubber=Color3.fromRGB(36,39,45)
+local red=Color3.fromRGB(155,55,53)
+local function eq(name:string,x:number,y:number,z:number,w:number,h:number,d:number,color:Color3,material:Enum.Material?):Part
+    return decor("Equipamento "..name,Vector3.new(w,h,d),Vector3.new(x,y,z),color,material or Enum.Material.Metal)
+end
+local function cylinder(name:string,x:number,y:number,z:number,length:number,diameter:number,color:Color3,vertical:boolean?):Part
+    local p=eq(name,x,y,z,length,diameter,diameter,color)
+    p.Shape=Enum.PartType.Cylinder
+    if vertical then p.Orientation=Vector3.new(0,0,90) end
+    return p
+end
+-- Strength: two bench presses and a dumbbell rack.
+for _,x in ipairs({-61,-47}) do
+    eq("supino base",x,1.05,81,4,0.6,7,steel)
+    for _,z in ipairs({79,83}) do
+        eq("supino suporte",x,1.9,z,0.8,2,0.8,steel)
+    end
+    eq("supino estofado",x,3,81,2.8,0.7,6,red,Enum.Material.SmoothPlastic)
+    for _,dx in ipairs({-2.8,2.8}) do
+        eq("rack barra",x+dx,3.3,83,0.6,5.2,0.6,steel)
+        eq("gancho",x+dx,5.7,82.7,0.8,0.3,1.1,steel)
+    end
+    cylinder("barra supino",x,5.95,82.7,8,0.25,steel)
+    for _,dx in ipairs({-3.4,3.4}) do
+        cylinder("anilha",x+dx,5.95,82.7,0.6,2.4,rubber)
+    end
+end
+eq("rack halteres", -54,1.5,86,10,1.7,2,steel)
+for i=0,3 do
+    local x=-57.6+i*2.4
+    cylinder("halter cabo",x,2.7,86,1.8,0.18,steel)
+    for _,dx in ipairs({-0.7,0.7}) do
+        cylinder("halter peso",x+dx,2.7,86,0.35,0.8+i*0.12,rubber)
+    end
+end
+-- Speed: three treadmills with rails and digital consoles.
+for _,x in ipairs({-33,-24,-15}) do
+    eq("esteira base",x,1.1,81,5,0.8,9,steel)
+    eq("esteira correia",x,1.58,81,3.8,0.18,7.8,rubber,Enum.Material.SmoothPlastic)
+    for i=0,7 do
+        eq("esteira textura",x,1.69,77.7+i*0.9,3.6,0.04,0.06,steel)
+    end
+    for _,dx in ipairs({-2.2,2.2}) do
+        eq("esteira coluna",x+dx,3.1,84.5,0.35,3.5,0.35,steel)
+        eq("esteira apoio",x+dx,4.6,82.5,0.35,0.35,4.2,steel)
+    end
+    local console=eq("esteira console",x,4.8,84.5,4,1.2,0.45,navy)
+    gymLabel(console,Enum.NormalId.Front,"0.0 km/h",Color3.fromRGB(65,225,160))
+end
+for i=0,8 do
+    eq("pista marca", -24,0.69,54+i*1.2,5,0.04,0.12,ivory,Enum.Material.SmoothPlastic)
+end
+-- Intelligence: research desks, screens and a holographic simulator.
+for _,x in ipairs({-3,6,15}) do
+    eq("mesa pesquisa",x,3,82,6,0.35,3.5,steel)
+    for _,dx in ipairs({-2.5,2.5}) do
+        eq("mesa perna",x+dx,1.7,82,0.4,2.5,2.5,navy)
+    end
+    local monitor=eq("monitor",x,4.8,83,4.5,2.5,0.35,navy)
+    gymLabel(monitor,Enum.NormalId.Front,"SIMULADOR\n[ ONLINE ]",Color3.fromRGB(157,125,255))
+    eq("monitor suporte",x,3.55,83,0.5,0.9,0.5,steel)
+    eq("teclado",x,3.25,81.2,3,0.15,1,rubber)
+    eq("cadeira base",x,1,78.7,2.4,0.3,2.4,steel)
+    eq("cadeira suporte",x,1.7,78.7,0.5,1.2,0.5,steel)
+    eq("cadeira assento",x,2.4,78.7,2.4,0.4,2.4,navy)
+    eq("cadeira encosto",x,3.3,77.6,2.4,2,0.35,navy)
+end
+cylinder("simulador base",6,1.1,86.5,0.8,4.5,steel,true)
+local holo=eq("holograma",6,4.3,86.5,2.6,2.6,2.6,Color3.fromRGB(157,125,255),Enum.Material.Neon)
+holo.Shape=Enum.PartType.Ball
+holo.Transparency=0.45
+-- Defense: hanging punching bags and padded training dummies.
+for _,x in ipairs({27,36,45}) do
+    cylinder("saco pancada",x,5.3,83,4.5,2.4,red,true)
+    cylinder("saco faixa",x,6.9,83,0.35,2.48,rubber,true)
+    cylinder("saco faixa",x,3.7,83,0.35,2.48,rubber,true)
+    eq("saco corrente",x,10.8,83,0.15,6.8,0.15,steel)
+end
+for _,x in ipairs({27,45}) do
+    cylinder("boneco base",x,1.1,77.8,0.8,3.2,rubber,true)
+    cylinder("boneco haste",x,2.8,77.8,3,0.45,steel,true)
+    local torso=eq("boneco torso",x,4.5,77.8,2.2,2.7,1.3,navy,Enum.Material.SmoothPlastic)
+    torso.Shape=Enum.PartType.Ball
+    local head=eq("boneco cabeca",x,6.3,77.8,1.3,1.3,1.3,navy,Enum.Material.SmoothPlastic)
+    head.Shape=Enum.PartType.Ball
+    local target=eq("boneco alvo",x,4.5,77.05,0.9,0.9,0.15,red,Enum.Material.SmoothPlastic)
+    target.Shape=Enum.PartType.Ball
+end
+-- Equipment is visual only until the animation phase; existing prompts remain accessible.
 -- Entrance stays open across all bays; no doors obstruct training prompts.
 local function arenaShell(name: string, center: Vector3, accent: Color3)
     pavilion(name, center, 22, 28, accent)
@@ -1109,7 +1232,7 @@ Players.PlayerAdded:Connect(function(player)
     local leaderstats = Instance.new("Folder")
     leaderstats.Name = "leaderstats"
     leaderstats.Parent = player
-    for _, name in ipairs({"Coins", "Wins"}) do
+    for _, name in ipairs({"Coins", "Wins", "Rebirths"}) do
         local val = Instance.new("IntValue")
         val.Name = name
         val.Parent = leaderstats
@@ -1190,6 +1313,7 @@ actionRemote.OnServerEvent:Connect(function(player, action: any, value: any)
     elseif action == "UnlockSlot" then
         if within(player, Config.LAB_POS, Config.TRAIN_DISTANCE) then unlockSlot(player)
         else push(player, "Vá até o laboratório de clones.") end
+    elseif action == "Rebirth" then rebirth(player)
     elseif action == "DailyReward" then claimDaily(player)
     elseif action == "PvE" then beginPvE(player)
     elseif action == "PvP" then queuePvP(player)
