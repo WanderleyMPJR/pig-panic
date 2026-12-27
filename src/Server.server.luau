@@ -527,6 +527,22 @@ portal("Laboratorio", -52, -25, 20, Color3.fromRGB(246,190,91))
 portal("Academia", -9, 12, 20, cyan)
 portal("Arena PvE", 42, -25, 18, Color3.fromRGB(255,119,130))
 portal("Arena PvP", 68, -25, 18, Color3.fromRGB(168,122,249))
+-- Commercial district: visual storefronts only; no purchases or currency changes.
+local function storefront(name: string, subtitle: string, x: number, z: number, accent: Color3)
+    ground(name .. " piso", x, z, 24, 18, concrete)
+    part(name .. " parede traseira", Vector3.new(24, 9, 1), Vector3.new(x, 4.5, z+8), asphalt)
+    for _, side in ipairs({-1, 1}) do
+        part(name .. " lateral", Vector3.new(1, 9, 17), Vector3.new(x+side*11.5, 4.5, z), asphalt)
+    end
+    part(name .. " cobertura", Vector3.new(24, 1, 18), Vector3.new(x, 9.5, z), concrete, Enum.Material.Metal)
+    portal(name, x, z-8, 18, accent)
+    local counter = part(name .. " balcao", Vector3.new(14, 3, 3), Vector3.new(x, 1.5, z+4), accent, Enum.Material.SmoothPlastic)
+    sign(counter, name .. "\n" .. subtitle .. " | EM BREVE")
+end
+ground("Distrito comercial", 70, 42, 52, 24, concrete)
+storefront("LOJA MINI", "MINI COINS / ROBUX", 57, 42, Color3.fromRGB(246,190,91))
+storefront("LOJA DE CRISTAIS", "SOMENTE CRISTAIS", 83, 42, Color3.fromRGB(110,225,255))
+
 for _, x in ipairs({-92, -76, 76, 92}) do
     for _, z in ipairs({-65, 0, 60}) do
         part("Poste", Vector3.new(0.8, 7, 0.8), Vector3.new(x, 3.5, z), concrete, Enum.Material.Metal)
