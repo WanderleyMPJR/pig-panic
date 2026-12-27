@@ -1,5 +1,6 @@
 --!strict
 -- HUD responsivo criado por script: nenhum plugin de UI e necessario.
+local TweenService = game:GetService("TweenService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local MarketplaceService = game:GetService("MarketplaceService")
@@ -91,22 +92,65 @@ togCorner.Parent = toggle
 local scroll = Instance.new("ScrollingFrame")
 scroll.Name = "Content"
 scroll.BackgroundTransparency = 1
-scroll.Size = UDim2.new(1, 0, 1, -56)
+scroll.Size = UDim2.new(1, 0, 1, -145)
 scroll.ScrollBarThickness = 5
 scroll.ScrollBarImageColor3 = Color3.fromRGB(134, 154, 222)
 scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
 scroll.CanvasSize = UDim2.new(0, 0, 0, 0)
-scroll.LayoutOrder = 2
+scroll.LayoutOrder = 3
 scroll.Parent = main
 local content = Instance.new("UIListLayout")
 content.SortOrder = Enum.SortOrder.LayoutOrder
 content.Padding = UDim.new(0, 7)
 content.Parent = scroll
 
+local nav = Instance.new("Frame")
+nav.Size = UDim2.new(1, 0, 0, 82)
+nav.BackgroundTransparency = 1
+nav.LayoutOrder = 2
+nav.Parent = main
+local navGrid = Instance.new("UIGridLayout")
+navGrid.CellSize = UDim2.new(1/3, -4, 0, 38)
+navGrid.CellPadding = UDim2.fromOffset(4, 4)
+navGrid.SortOrder = Enum.SortOrder.LayoutOrder
+navGrid.Parent = nav
+local currentPage = "Perfil"
+local buildingPage = "Perfil"
+local pages: {[GuiObject]: string} = {}
+local allowed: {[GuiObject]: boolean} = {}
+local tabs: {[string]: TextButton} = {}
+local function refreshPages()
+    for item, page in pairs(pages) do
+        item.Visible = allowed[item] ~= false and page == currentPage
+    end
+    for name, tab in pairs(tabs) do
+        tab.BackgroundColor3 = name == currentPage and Color3.fromRGB(37, 105, 151) or Color3.fromRGB(31, 42, 69)
+    end
+end
+for i, name in ipairs({"Perfil", "Treino", "Classes", "Missões", "Arena", "Loja"}) do
+    local tab = Instance.new("TextButton")
+    tab.Text = name
+    tab.LayoutOrder = i
+    tab.Font = Enum.Font.GothamBold
+    tab.TextSize = 15
+    tab.TextColor3 = Color3.fromRGB(237, 241, 255)
+    tab.BorderSizePixel = 0
+    tab.Parent = nav
+    local corner = Instance.new("UICorner")
+    corner.CornerRadius = UDim.new(0, 8)
+    corner.Parent = tab
+    tabs[name] = tab
+    tab.Activated:Connect(function()
+        currentPage = name
+        scroll.CanvasPosition = Vector2.zero
+        refreshPages()
+    end)
+end
 local order = 0
 local function append(item: GuiObject)
     order += 1
     item.LayoutOrder = order
+    pages[item] = buildingPage
     item.Parent = scroll
 end
 
@@ -181,6 +225,7 @@ local newMini = button("+ Criar outro Mini-Me (laboratório)", Color3.fromRGB(18
     actionRemote:FireServer("UnlockSlot")
 end)
 
+buildingPage = "Treino"
 title("TREINAMENTO")
 addText("Fique perto da estação correspondente no mapa. Cada treino: +1 atributo, +12 XP e +5 moedas.", 54)
 for _, data in ipairs({{"Strength", "Treinar FORÇA"}, {"Speed", "Treinar VELOCIDADE"}, {"Intelligence", "Treinar INTELIGÊNCIA"}, {"Defense", "Treinar DEFESA"}}) do
@@ -188,6 +233,7 @@ for _, data in ipairs({{"Strength", "Treinar FORÇA"}, {"Speed", "Treinar VELOCI
     button(data[2], config.TRAININGS[key].color, function() actionRemote:FireServer("Train", key) end)
 end
 
+buildingPage = "Classes"
 title("CLASSES (grátis até N4)")
 local classButtons: {[string]: TextButton} = {}
 for _, key in ipairs(config.CLASS_ORDER) do
@@ -200,7 +246,8 @@ for _, key in ipairs(config.CLASS_ORDER) do
 end
 addText("A partir do nível 5, cada troca de classe custa 75 moedas.", 42, Color3.fromRGB(180, 193, 221))
 
-title("MISSOES DE INICIANTE")
+buildingPage = "Missões"
+title("MISSÕES DE INICIANTE")
 local questLabels: {[string]: TextLabel} = {}
 for _, questId in ipairs(config.QUEST_ORDER) do
     local labelQuest = addText("Missao em carregamento...", 34, Color3.fromRGB(193, 214, 247))
@@ -211,6 +258,7 @@ local dailyButton = button("Receber presente diario", Color3.fromRGB(58, 135, 12
 end)
 addText("Presente diario fixo, sem exigir sequencia de dias.", 34, Color3.fromRGB(180, 193, 221))
 
+buildingPage = "Arena"
 title("ARENAS")
 addText("Para lutar, vá até uma das arenas marcadas no mapa.", 36)
 button("⚔️ Arena PvE — contra robô", Color3.fromRGB(201, 88, 104), function()
@@ -224,18 +272,47 @@ title("ULTIMA BATALHA")
 local battleLog = addText("Lute numa arena para ver o resumo das rodadas.", 170, Color3.fromRGB(198, 211, 245))
 battleLog.TextSize = 13
 
+buildingPage = "Loja"
 title("LOJA")
 local vipButton = button("VIP cosmético", Color3.fromRGB(175, 129, 38), function()
     if config.VIP_PASS_ID > 0 then
         MarketplaceService:PromptGamePassPurchase(player, config.VIP_PASS_ID)
     end
 end)
-vipButton.Visible = config.VIP_PASS_ID > 0
+allowed[vipButton] = config.VIP_PASS_ID > 0
 addText("MVP: sem caixas pagas, sem compra de poder e sem vantagens competitivas por Robux.", 50, Color3.fromRGB(180, 193, 221))
 
+refreshPages()
+local toast = label("", 52, Enum.Font.GothamBold)
+toast.Name = "Notification"
+toast.AnchorPoint = Vector2.new(0.5, 0)
+toast.Position = UDim2.new(0.5, 0, 0, 8)
+toast.Size = UDim2.new(0.48, 0, 0, 52)
+toast.BackgroundTransparency = 0.08
+toast.BackgroundColor3 = Color3.fromRGB(20, 35, 61)
+toast.TextXAlignment = Enum.TextXAlignment.Center
+toast.TextSize = 15
+toast.ZIndex = 10
+toast.Visible = false
+toast.Parent = gui
+local toastCorner = Instance.new("UICorner")
+toastCorner.CornerRadius = UDim.new(0, 12)
+toastCorner.Parent = toast
+local toastVersion = 0
+local function notify(text: string)
+    toastVersion += 1
+    local version = toastVersion
+    toast.Text = text
+    toast.Visible = true
+    task.delay(4, function()
+        if version == toastVersion then toast.Visible = false end
+    end)
+end
+local xpTween: Tween? = nil
 local expanded = true
 toggle.Activated:Connect(function()
     expanded = not expanded
+    nav.Visible = expanded
     scroll.Visible = expanded
     main.Size = expanded and UDim2.fromOffset(340, 590) or UDim2.fromOffset(340, 68)
     toggle.Text = expanded and "−" or "+"
@@ -246,6 +323,7 @@ updateRemote.OnClientEvent:Connect(function(action: string, state: any, notifica
         battleLog.Text = (state.Victory and "VITORIA" or "DERROTA") .. " vs " .. tostring(state.Enemy) ..
             " (" .. tostring(state.Turns) .. " rodadas)\n" .. tostring(state.Recap)
         battleLog.Size = UDim2.new(1, 0, 0, 60 + math.min(12, state.Turns or 0) * 18)
+        notify((state.Victory and "VITÓRIA" or "DERROTA") .. " — " .. tostring(state.Enemy))
         return
     end
     if action ~= "State" or typeof(state) ~= "table" then return end
@@ -256,20 +334,22 @@ updateRemote.OnClientEvent:Connect(function(action: string, state: any, notifica
     info.Text = string.format("🪙 %d moedas   🏆 %d vitórias   👶 %d/%d Mini-Mes\nAtivo: #%d %s · Nível %d (%d/%d XP)",
         state.Coins, state.Wins, #state.Minis, config.MAX_MINIS,
         state.Active, class and class.label or active.Class, active.Level, active.XP, nextXp)
-    xpFill.Size = UDim2.fromScale(math.clamp(active.XP / math.max(1, nextXp), 0, 1), 1)
+    if xpTween then xpTween:Cancel() end
+    xpTween = TweenService:Create(xpFill, TweenInfo.new(0.25), {Size = UDim2.fromScale(math.clamp(active.XP / math.max(1, nextXp), 0, 1), 1)})
+    xpTween:Play()
     stat.Text = string.format("💪 FOR %d    ⚡ VEL %d\n🧠 INT %d    🛡 DEF %d",
         active.Strength, active.Speed, active.Intelligence, active.Defense)
     for i, b in ipairs(cloneButtons) do
         local mini = state.Minis[i]
         if mini then
-            b.Visible = true
+            allowed[b] = true
             b.Text = (i == state.Active and "● " or "○ ") .. "Mini " .. i .. " — " .. config.CLASSES[mini.Class].label .. " N" .. mini.Level
         else
-            b.Visible = false
+            allowed[b] = false
         end
     end
-    newMini.Visible = state.Slots < config.MAX_MINIS
-    if newMini.Visible then
+    allowed[newMini] = state.Slots < config.MAX_MINIS
+    if allowed[newMini] then
         newMini.Text = "+ Criar Mini-Me por " .. tostring(config.SLOT_PRICES[state.Slots + 1]) .. " moedas (no laboratório)"
     end
     for key, b in pairs(classButtons) do
@@ -288,7 +368,11 @@ updateRemote.OnClientEvent:Connect(function(action: string, state: any, notifica
     dailyButton.Active = state.DailyAvailable
     vipButton.Text = state.VIP and "VIP ativo: brilho dourado" or "Comprar VIP cosmético (preço no Roblox)"
     vipButton.Active = not state.VIP
-    if typeof(notification) == "string" and #notification > 0 then message.Text = notification end
+    if typeof(notification) == "string" and #notification > 0 then
+        message.Text = notification
+        notify(notification)
+    end
+    refreshPages()
     saveStatus.Text = state.SaveEnabled and "Salvamento ativo" or "Modo de teste • progresso temporário"
     saveStatus.TextColor3 = state.SaveEnabled and Color3.fromRGB(100, 225, 170) or Color3.fromRGB(255, 215, 132)
 end)
