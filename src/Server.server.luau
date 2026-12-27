@@ -806,21 +806,18 @@ for _,side in ipairs({-1,1}) do
 end
 -- Natural park terrain: isolated from the central plaza and interaction districts.
 -- All scenery belongs to the generated world; no persistent terrain edits.
+local rockRng=Random.new(891)
 local function hill(x:number,z:number,w:number,h:number,d:number)
-    local foothill=plazaPiece("Encosta gramada",Vector3.new(w,h*0.7,d),Vector3.new(x,-8,z),Color3.fromRGB(83,122,79),Enum.Material.Grass)
+    local foothill=plazaPiece("Encosta gramada",Vector3.new(w*1.35,h*0.9,d*1.35),Vector3.new(x,-6,z),Color3.fromRGB(89,137,74),Enum.Material.Grass)
     foothill.Shape=Enum.PartType.Ball
-    for i=1,3 do
-        local ridge=Instance.new("WedgePart")
-        ridge.Name="Pico rochoso"
-        ridge.Size=Vector3.new(w*0.48,h*(0.75+i*0.13),d*0.6)
-        ridge.CFrame=CFrame.new(x+(i-2)*w*0.19,h*0.35-8,z)*CFrame.Angles(0,math.rad(i*57),0)
-        ridge.Color=Color3.fromRGB(108+i*8,122+i*7,119+i*6)
-        ridge.Material=Enum.Material.Rock
-        ridge.Anchored=true
-        ridge.CanCollide=false
-        ridge.CanTouch=false
-        ridge.CanQuery=false
-        ridge.Parent=worldFolder
+    for i=1,7 do
+        local angle=i*math.pi*2/7
+        local scale=rockRng:NextNumber(0.65,1.15)
+        local rock=plazaPiece("Rocha natural",Vector3.new(w*0.32*scale,h*0.72*scale,d*0.34*scale),Vector3.new(x+math.cos(angle)*w*0.24,h*0.12-3,z+math.sin(angle)*d*0.24),Color3.fromRGB(105+i*5,111+i*4,103+i*4),Enum.Material.Slate)
+        rock.Shape=Enum.PartType.Ball
+        rock.Orientation=Vector3.new(rockRng:NextNumber(-25,25),rockRng:NextNumber(0,360),rockRng:NextNumber(-30,30))
+        local moss=plazaPiece("Vegetacao encosta",Vector3.new(w*0.24*scale,h*0.22*scale,d*0.25*scale),rock.Position+Vector3.new(0,h*0.24*scale,0),Color3.fromRGB(79+i*4,125+i*3,65+i*3),Enum.Material.Grass)
+        moss.Shape=Enum.PartType.Ball
     end
 end
 for _,side in ipairs({-1,1}) do
@@ -857,6 +854,17 @@ for _,x in ipairs({-1,1}) do
     for _,z in ipairs({-1,1}) do
         greenMountain(x*320,z*320,260,155,260,12)
         greenMountain(x*465,z*465,340,225,340,4)
+    end
+end
+-- Low planted strips inside the perimeter, away from shops and interaction pads.
+for _,side in ipairs({-1,1}) do
+    for _,z in ipairs({-100,-50,0,50,100}) do
+        local x=side*124
+        local lawn=plazaPiece("Gramado periferico",Vector3.new(10,0.22,35),Vector3.new(x,0.2,z),Color3.fromRGB(91,139,76),Enum.Material.Grass)
+        for j=1,5 do
+            local shrub=plazaPiece("Arbusto periferico",Vector3.new(3.5,2.2,3.5),Vector3.new(x+rockRng:NextNumber(-2,2),1.1,z-14+j*5),Color3.fromRGB(55+j*5,105+j*5,53+j*3),Enum.Material.Grass)
+            shrub.Shape=Enum.PartType.Ball
+        end
     end
 end
 -- Two park wings: grass, water gardens, bridges and winding paths.
