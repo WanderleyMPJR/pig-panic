@@ -610,7 +610,7 @@ end
 part("Praca fundacao", Vector3.new(80,0.3,80), Vector3.new(0,0.15,0), darkStone, Enum.Material.Slate)
 for ix=-5,5 do
     for iz=-5,5 do
-        plazaPiece("Pavimento", Vector3.new(7.18,0.1,7.18), Vector3.new(ix*7.2,0.35,iz*7.2), (ix+iz)%2==0 and stone or Color3.fromRGB(192,190,181), Enum.Material.Concrete)
+        plazaPiece("Pavimento", Vector3.new(7.12,0.1,7.12), Vector3.new(ix*7.2,0.35,iz*7.2), (ix+iz)%2==0 and stone or Color3.fromRGB(192,190,181), Enum.Material.Concrete)
     end
 end
 disc("Spawn base circular",0,0,22,0.35,0.48,darkStone,Enum.Material.Marble)
@@ -731,7 +731,13 @@ local function bench(x: number,z: number,angle: number)
         piece("Banco pe",Vector3.new(0.6,1.7,2.7),Vector3.new(dx,0.85,0),darkStone,Enum.Material.Metal)
         piece("Banco braco",Vector3.new(0.5,0.45,3),Vector3.new(dx,3,0),darkStone,Enum.Material.Metal)
     end
-    piece("Banco base",Vector3.new(8.8,0.35,3),Vector3.new(0,1.7,0),wood,Enum.Material.WoodPlanks)
+    for i=0,4 do
+        piece("Banco ripas",Vector3.new(8.8,0.35,0.54),Vector3.new(0,1.7,-1.2+i*0.6),wood,Enum.Material.WoodPlanks)
+    end
+    for _,dx in ipairs({-3.8,3.8}) do
+        piece("Banco suporte encosto",Vector3.new(0.35,2.3,0.35),Vector3.new(dx,2.7,1.4),darkStone,Enum.Material.Metal)
+        piece("Banco acabamento braco",Vector3.new(0.65,0.18,2.8),Vector3.new(dx,3.3,0),wood,Enum.Material.WoodPlanks)
+    end
     for i=0,2 do
         piece("Banco encosto",Vector3.new(8.8,0.55,0.35),Vector3.new(0,2.35+i*0.62,1.4),wood,Enum.Material.WoodPlanks)
     end
@@ -750,28 +756,69 @@ for _, side in ipairs({-1,1}) do
         bench(side*23,z,side*math.pi/2)
     end
 end
--- Large planted gardens, branching trunks and layered crowns.
-for _, x in ipairs({-30,30}) do
-    for _, z in ipairs({-30,30}) do
-        part("Jardim borda",Vector3.new(15,0.5,15),Vector3.new(x,0.55,z),stone,Enum.Material.Marble)
-        part("Jardim gramado",Vector3.new(14,0.2,14),Vector3.new(x,0.9,z),Color3.fromRGB(79,132,76),Enum.Material.Grass)
-        local trunk = part("Arvore tronco",Vector3.new(2,11,2),Vector3.new(x,6.5,z),wood,Enum.Material.Wood)
-        for i=1,5 do
-            local angle = i*math.pi*2/5
-            local tip = Vector3.new(x+math.cos(angle)*4,13,z+math.sin(angle)*4)
-            local root = Vector3.new(x,8,z)
-            local branch = plazaPiece("Galho",Vector3.new(0.8,(tip-root).Magnitude,0.8),(tip+root)/2,wood,Enum.Material.Wood)
-            branch.CFrame = CFrame.lookAt((tip+root)/2,tip)*CFrame.Angles(math.pi/2,0,0)
-            local leaf = plazaPiece("Copa",Vector3.new(8,6,8),tip,Color3.fromRGB(48+i*8,105+i*9,67+i*5),Enum.Material.SmoothPlastic)
-            leaf.Shape = Enum.PartType.Ball
+-- Layered stylized park vegetation, deterministic for every server.
+local rng = Random.new(381)
+local function limb(name: string,a: Vector3,b: Vector3,width: number,color: Color3)
+    local p = plazaPiece(name,Vector3.new((b-a).Magnitude,width,width),(a+b)/2,color,Enum.Material.Wood)
+    p.Shape = Enum.PartType.Cylinder
+    p.CFrame = CFrame.lookAt((a+b)/2,b)*CFrame.Angles(0,math.pi/2,0)
+end
+local function tree(x: number,z: number,scale: number)
+    local base = Vector3.new(x,1,z)
+    local function at(dx,dy,dz) return base+Vector3.new(dx,dy,dz)*scale end
+    limb("Tronco inferior",at(0,0,0),at(0.3,6,0),2.4*scale,Color3.fromRGB(105,75,48))
+    limb("Tronco superior",at(0.3,5.5,0),at(-0.4,13,0.3),1.55*scale,wood)
+    for i=0,6 do
+        local angle=i*math.pi*2/7
+        local dx,dz=math.cos(angle),math.sin(angle)
+        limb("Raiz",at(dx*2.1,0.15,dz*2.1),at(0,1.4,0),0.65*scale,wood)
+        local tip=at(dx*4.2,12+rng:NextNumber(-1,2),dz*4.2)
+        limb("Galho principal",at(0,7+i%3,0),tip,0.85*scale,wood)
+        for j=1,3 do
+            local p=tip+Vector3.new(rng:NextNumber(-2.2,2.2),rng:NextNumber(0,3),rng:NextNumber(-2.2,2.2))*scale
+            limb("Galho fino",tip,p,0.28*scale,wood)
+            local leaf=plazaPiece("Folhagem",Vector3.new(6.5,4.8,6)*scale,p,Color3.fromRGB(45+j*12,105+i*6+j*5,55+j*7),Enum.Material.Grass)
+            leaf.Shape=Enum.PartType.Ball
+            leaf.Orientation=Vector3.new(rng:NextNumber(-18,18),rng:NextNumber(0,180),rng:NextNumber(-18,18))
         end
-        local crown = plazaPiece("Copa superior",Vector3.new(10,7,10),Vector3.new(x,16,z),Color3.fromRGB(86,157,88),Enum.Material.SmoothPlastic)
-        crown.Shape = Enum.PartType.Ball
-        for i=1,12 do
-            local angle = i*math.pi/6
-            local flower = plazaPiece("Flor",Vector3.new(0.8,0.8,0.8),Vector3.new(x+math.cos(angle)*5.8,1.5,z+math.sin(angle)*5.8),i%2==0 and Color3.fromRGB(232,143,168) or Color3.fromRGB(244,205,100),Enum.Material.SmoothPlastic)
-            flower.Shape = Enum.PartType.Ball
+    end
+    for i=1,5 do
+        local leaf=plazaPiece("Copa alta",Vector3.new(7,5,7)*scale,at(rng:NextNumber(-3,3),15+rng:NextNumber(0,3),rng:NextNumber(-3,3)),Color3.fromRGB(72+i*5,133+i*6,67+i*4),Enum.Material.Grass)
+        leaf.Shape=Enum.PartType.Ball
+    end
+end
+for _,x in ipairs({-30,30}) do
+    for _,z in ipairs({-30,30}) do
+        part("Jardim borda",Vector3.new(17,0.5,17),Vector3.new(x,0.55,z),stone,Enum.Material.Marble)
+        part("Jardim gramado",Vector3.new(16,0.2,16),Vector3.new(x,0.9,z),Color3.fromRGB(79,132,76),Enum.Material.Grass)
+        tree(x,z,1.05)
+    end
+end
+-- Paved promenades and planted outer lawns, leaving the four entrances open.
+for _,side in ipairs({-1,1}) do
+    for _,z in ipairs({-12,12}) do
+        plazaPiece("Gramado lateral",Vector3.new(9,0.16,17),Vector3.new(side*34,0.47,z),Color3.fromRGB(76,125,70),Enum.Material.Grass)
+    end
+    for i=0,11 do
+        local offset=12+i*2.25
+        for _,zsign in ipairs({-1,1}) do
+            plazaPiece("Mosaico caminho",Vector3.new(1.2,0.05,2.1),Vector3.new(side*6,0.43,zsign*offset),darkStone,Enum.Material.Slate)
         end
+    end
+end
+-- Scenic perimeter outside the playable boundary.
+for _,side in ipairs({-1,1}) do
+    for i=0,6 do
+        local x=side*(150+rng:NextNumber(0,12))
+        local z=-120+i*40
+        local hill=plazaPiece("Colina distante",Vector3.new(55,24+rng:NextNumber(0,22),65),Vector3.new(x,-7,z),Color3.fromRGB(77,112,91),Enum.Material.Grass)
+        hill.Shape=Enum.PartType.Ball
+        tree(side*145,z,0.85)
+    end
+    for i=0,5 do
+        local x=-120+i*48
+        local hill=plazaPiece("Colina horizonte",Vector3.new(75,35+rng:NextNumber(0,30),60),Vector3.new(x,-9,side*155),Color3.fromRGB(90,124,113),Enum.Material.Grass)
+        hill.Shape=Enum.PartType.Ball
     end
 end
 -- Fine plaza details: inset border, warm park lanterns, shrubs and flower petals.
@@ -824,13 +871,13 @@ for stat, t in pairs(Config.TRAININGS) do
     sign(station, "TREINAR " .. t.label .. "\n+1 STATUS | +12 XP | +5 $")
     prompt(station, "Treinar", t.label, function(player) train(player, stat) end)
 end
-local lab = part("Laboratorio de clones", Vector3.new(15, 1, 14), Config.LAB_POS, Color3.fromRGB(246, 190, 91), Enum.Material.Neon)
+local lab = part("Laboratorio de clones", Vector3.new(15, 1, 14), Config.LAB_POS, Color3.fromRGB(246, 190, 91), Enum.Material.SmoothPlastic)
 sign(lab, "LABORATÓRIO\nCRIAR NOVOS MINI-MES")
 prompt(lab, "Criar clone", "Laboratório", unlockSlot)
-local pve = part("Arena PvE", Vector3.new(18, 1, 16), Config.ARENA_PVE_POS, Color3.fromRGB(255, 119, 130), Enum.Material.Neon)
+local pve = part("Arena PvE", Vector3.new(18, 1, 16), Config.ARENA_PVE_POS, Color3.fromRGB(255, 119, 130), Enum.Material.SmoothPlastic)
 sign(pve, "ARENA PvE\nMINI-ME vs ROBÔ")
 prompt(pve, "Lutar contra robô", "Arena PvE", beginPvE)
-local pvp = part("Arena PvP", Vector3.new(18, 1, 16), Config.ARENA_PVP_POS, Color3.fromRGB(168, 122, 249), Enum.Material.Neon)
+local pvp = part("Arena PvP", Vector3.new(18, 1, 16), Config.ARENA_PVP_POS, Color3.fromRGB(168, 122, 249), Enum.Material.SmoothPlastic)
 sign(pvp, "ARENA PvP\nDESAFIE OUTRO JOGADOR")
 prompt(pvp, "Entrar na fila", "Arena PvP", queuePvP)
 
@@ -851,12 +898,18 @@ local function pavilion(name: string, center: Vector3, w: number, depth: number,
         for _, dz in ipairs({-1, 1}) do
             decor(name .. " pilar", Vector3.new(1.2, 9, 1.2), Vector3.new(x+dx*w/2, 4.5, z+dz*depth/2), shell, Enum.Material.Metal)
         end
-        decor(name .. " viga lateral", Vector3.new(1, 1, depth+1), Vector3.new(x+dx*w/2, 9, z), accent, Enum.Material.Neon)
+        decor(name .. " viga lateral", Vector3.new(1, 1, depth+1), Vector3.new(x+dx*w/2, 9, z), accent, Enum.Material.Metal)
     end
     for _, dz in ipairs({-1, 1}) do
-        decor(name .. " viga", Vector3.new(w+1, 1, 1), Vector3.new(x, 9, z+dz*depth/2), accent, Enum.Material.Neon)
+        decor(name .. " viga", Vector3.new(w+1, 1, 1), Vector3.new(x, 9, z+dz*depth/2), accent, Enum.Material.Metal)
     end
-    decor(name .. " cobertura traseira", Vector3.new(w, 0.5, 4), Vector3.new(x, 9.5, z+depth/2-2), shell, Enum.Material.Metal)
+    decor(name .. " cobertura", Vector3.new(w+2, 0.7, depth+2), Vector3.new(x, 10, z), shell, Enum.Material.Metal)
+    decor(name .. " parede traseira",Vector3.new(w,8,0.7),Vector3.new(x,4.5,z+depth/2),trim,Enum.Material.Concrete)
+    for _,side in ipairs({-1,1}) do
+        local glass = decor(name .. " janela lateral",Vector3.new(0.4,5,depth-5),Vector3.new(x+side*w/2,5,z),Color3.fromRGB(113,167,187),Enum.Material.Glass)
+        glass.Transparency=0.55
+        decor(name .. " rodape",Vector3.new(0.8,2,depth),Vector3.new(x+side*w/2,1,z),shell,Enum.Material.Concrete)
+    end
 end
 for stat, t in pairs(Config.TRAININGS) do
     pavilion("Pavilhao " .. stat, t.position, 20, 20, t.color)
@@ -872,7 +925,7 @@ local function arenaShell(name: string, center: Vector3, accent: Color3)
         end
     end
     for _, dz in ipairs({-1, 1}) do
-        decor(name .. " faixa", Vector3.new(16, 0.12, 0.6), Vector3.new(center.X, 0.24, center.Z+dz*12), accent, Enum.Material.Neon)
+        decor(name .. " faixa", Vector3.new(16, 0.12, 0.6), Vector3.new(center.X, 0.24, center.Z+dz*12), accent, Enum.Material.Metal)
     end
 end
 arenaShell("Estadio PvE", Config.ARENA_PVE_POS, Color3.fromRGB(255,119,130))
