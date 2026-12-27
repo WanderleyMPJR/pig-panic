@@ -984,9 +984,7 @@ for _, x in ipairs({-30,30}) do
     end
 end
 for stat, t in pairs(Config.TRAININGS) do
-    local station = part("Treino " .. stat, Vector3.new(13, 1, 13), t.position, Color3.fromRGB(65,75,88), Enum.Material.SmoothPlastic)
-    sign(station, "TREINAR " .. t.label .. "\n+1 STATUS | +12 XP | +5 $")
-    prompt(station, "Treinar", t.label, function(player) train(player, stat) end)
+    -- Basic training remains available via the menu and tier-one equipment.
 end
 for stat,t in pairs(Config.TRAININGS) do
     for index,tier in ipairs(Config.TRAIN_TIERS) do
