@@ -1415,8 +1415,9 @@ do
             return Vector3.new(delta.X, 0, delta.Z).Magnitude <= radius and math.abs(delta.Y) < 10
         end
         local function spawnOne(index: number)
-            local angle = index * math.pi * 2 / count
-            local home = center + Vector3.new(math.cos(angle)*7, 0, math.sin(angle)*7)
+            local angle = -math.pi/2 + (index-1) * math.pi * 2 / count
+            local formationRadius = radius*0.65
+            local home = center + Vector3.new(math.cos(angle)*formationRadius, 0, math.sin(angle)*formationRadius)
             local body = Instance.new("Part")
             body.Name = spec.Name
             -- Invisible combat root; the visible creature is a continuous-looking jelly dome.
@@ -1562,8 +1563,8 @@ do
                         nextWander = now+4
                     elseif now >= nextWander then
                         local a = rng:NextNumber(0,math.pi*2)
-                        local distance = rng:NextNumber(0,radius-2)
-                        goal = center+Vector3.new(math.cos(a)*distance,0,math.sin(a)*distance)
+                        local distance = rng:NextNumber(0,0.7)
+                        goal = home+Vector3.new(math.cos(a)*distance,0,math.sin(a)*distance)
                         nextWander = now+4
                     end
                     local delta = goal-position
