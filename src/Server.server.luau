@@ -1583,32 +1583,56 @@ do
                     table.insert(chunks,{p,offset})
                     return p
                 end
-                chunk("Tronco macico de rocha",Vector3.new(3.7,2.7,2.1),stone,CFrame.new(0,0.65,0))
-                chunk("Peito blindado",Vector3.new(4.15,1.4,2.4),lightStone,CFrame.new(0,1.1,-0.05))
-                chunk("Abdomen de placas",Vector3.new(2.7,1.5,1.8),slate,CFrame.new(0,-0.8,0))
-                chunk("Pescoco de pedra",Vector3.new(1.45,0.6,1.2),slate,CFrame.new(0,2.18,0))
-                chunk("Cabeca de granito",Vector3.new(2.05,1.45,1.55),stone,CFrame.new(0,2.82,-0.25))
-                chunk("Mandibula de pedra",Vector3.new(1.92,0.45,1.37),slate,CFrame.new(0,2.16,-0.36))
-                chunk("Testa angular",Vector3.new(2.18,0.38,1.52),lightStone,CFrame.new(0,3.36,-0.23))
+                -- Overlapping irregular rock facets create a natural, broken-stone silhouette.
+                -- Avoid a robot-like stack of rectangular blocks.
+                local function boulder(name,center,size,seed)
+                    local rngRock=Random.new(seed)
+                    local core=chunk(name.." nucleo",size*0.79,stone,CFrame.new(center))
+                    core.Transparency=0
+                    for face=1,7 do
+                        local angle=face*math.pi*2/7+rngRock:NextNumber(-0.22,0.22)
+                        local dx=math.cos(angle)*size.X*0.34
+                        local dz=math.sin(angle)*size.Z*0.33
+                        local y=rngRock:NextNumber(-0.22,0.22)*size.Y
+                        local color=({stone,slate,lightStone})[(face+seed)%3+1]
+                        facet(name.." lasca "..face,
+                            Vector3.new(size.X*rngRock:NextNumber(0.38,0.57),size.Y*rngRock:NextNumber(0.65,0.93),size.Z*rngRock:NextNumber(0.35,0.53)),
+                            color,CFrame.new(center+Vector3.new(dx,y,dz))*CFrame.Angles(rngRock:NextNumber(-0.2,0.2),angle,rngRock:NextNumber(-0.27,0.27)))
+                    end
+                end
+                boulder("Torax de granito",Vector3.new(0,0.7,0),Vector3.new(4.1,2.65,2.65),101)
+                boulder("Quadril de rocha",Vector3.new(0,-1.05,0.15),Vector3.new(2.95,1.55,2.05),102)
+                boulder("Cabeca irregular",Vector3.new(0,2.76,-0.35),Vector3.new(2.12,1.54,1.65),103)
+                facet("Queixo de granito",Vector3.new(1.75,0.58,1.05),slate,CFrame.new(0,2.17,-0.53)*CFrame.Angles(0,math.pi,0))
                 for n=1,2 do
                     local side=n==1 and -1 or 1
-                    chunk("Olho violeta",Vector3.new(0.34,0.29,0.12),violet,CFrame.new(side*0.55,2.92,-1.08),Enum.Material.Neon)
-                    chunk("Ornamento do olho",Vector3.new(0.54,0.14,0.19),slate,CFrame.new(side*0.55,3.12,-1.05))
-                    facet("Bochecha facetada",Vector3.new(0.72,0.61,0.52),lightStone,CFrame.new(side*0.83,2.55,-0.77)*CFrame.Angles(0,side*0.35,0))
-                    facet("Ombro colossal",Vector3.new(1.85,1.2,1.8),lightStone,CFrame.new(side*2.5,1.25,0)*CFrame.Angles(0,0,side*0.24))
-                    chunk("Braco de pedra",Vector3.new(1.38,1.65,1.45),stone,CFrame.new(side*2.55,0.1,0))
-                    chunk("Antebraco macico",Vector3.new(1.55,1.65,1.6),slate,CFrame.new(side*2.62,-1.18,-0.08))
-                    chunk("Punho rochoso",Vector3.new(1.76,0.92,1.7),lightStone,CFrame.new(side*2.63,-2.1,-0.15))
-                    chunk("Coxa monolitica",Vector3.new(1.42,1.75,1.6),stone,CFrame.new(side*1.02,-1.8,0.1))
-                    chunk("Canela de rocha",Vector3.new(1.3,1.35,1.45),slate,CFrame.new(side*1.04,-3.07,-0.1))
-                    chunk("Pe largo",Vector3.new(1.55,0.65,2.0),lightStone,CFrame.new(side*1.04,-3.8,-0.38))
-                    facet("Musgo sobre ombro",Vector3.new(1.5,0.19,1.28),moss,CFrame.new(side*2.5,1.88,-0.1))
-                    chunk("Musgo nas costas",Vector3.new(1.08,0.21,1.02),mossLight,CFrame.new(side*1.02,1.84,0.5))
-                    chunk("Musgo no antebraco",Vector3.new(0.9,0.16,0.84),moss,CFrame.new(side*2.6,-0.8,-0.08))
+                    chunk("Olho violeta luminoso",Vector3.new(0.33,0.28,0.12),violet,CFrame.new(side*0.55,2.92,-1.18),Enum.Material.Neon)
+                    facet("Sobrancelha de pedra",Vector3.new(0.78,0.28,0.35),slate,CFrame.new(side*0.55,3.13,-1.12)*CFrame.Angles(0,side*0.16,0))
+                    boulder("Ombro rochoso "..n,Vector3.new(side*2.45,1.12,0),Vector3.new(1.9,1.48,1.87),110+n)
+                    boulder("Braco "..n,Vector3.new(side*2.56,-0.02,-0.06),Vector3.new(1.4,1.75,1.48),120+n)
+                    boulder("Antebraco "..n,Vector3.new(side*2.62,-1.28,-0.15),Vector3.new(1.66,1.74,1.65),130+n)
+                    boulder("Punho de pedregulhos "..n,Vector3.new(side*2.62,-2.19,-0.2),Vector3.new(1.83,0.92,1.76),140+n)
+                    boulder("Coxa "..n,Vector3.new(side*1.03,-1.85,0.1),Vector3.new(1.44,1.7,1.62),150+n)
+                    boulder("Canela "..n,Vector3.new(side*1.04,-3.06,-0.12),Vector3.new(1.34,1.42,1.51),160+n)
+                    boulder("Pe irregular "..n,Vector3.new(side*1.04,-3.83,-0.4),Vector3.new(1.58,0.68,2.04),170+n)
+                    for k=1,4 do
+                        local off=Vector3.new(side*(2.25+k*0.1),1.79+(k%2)*0.12,-0.38+k*0.19)
+                        facet("Musgo irregular ombro",Vector3.new(0.48,0.12,0.54),k%2==0 and mossLight or moss,CFrame.new(off)*CFrame.Angles(0,k*0.52,0))
+                    end
+                    for k=1,3 do
+                        facet("Musgo aderido ao braco",Vector3.new(0.5,0.12,0.4),moss,CFrame.new(side*2.7,-0.66-k*0.2,-0.65)*CFrame.Angles(0,k*0.35,0))
+                    end
                 end
-                for n=1,4 do
-                    facet("Fratura de rocha",Vector3.new(0.18,0.82,0.1),slate,CFrame.new(-1.1+(n-1)*0.7,0.78,-1.24)*CFrame.Angles(0,0,(n%2==0 and 1 or -1)*0.3))
-                    chunk("Veio magico violeta",Vector3.new(0.09,0.65,0.07),violet,CFrame.new(-0.95+(n-1)*0.61,0.32,-1.23),Enum.Material.Neon)
+                for n=1,7 do
+                    local x=-1.65+(n-1)*0.54
+                    facet("Fissura profunda",Vector3.new(0.14,0.74,0.12),slate,CFrame.new(x,0.9,-1.33)*CFrame.Angles(0,0,(n%2==0 and 1 or -1)*0.35))
+                    if n%2==0 then
+                        chunk("Cristal violeta na fissura",Vector3.new(0.09,0.45,0.08),violet,CFrame.new(x,0.7,-1.42),Enum.Material.Neon)
+                    end
+                end
+                for n=1,6 do
+                    local x=-1.4+(n-1)*0.55
+                    facet("Placa de musgo nas costas",Vector3.new(0.58,0.14,0.56),n%2==0 and moss or mossLight,CFrame.new(x,1.67,0.85)*CFrame.Angles(0,n*0.27,0))
                 end
                 golemEffects=function(at)
                     local anchor=Instance.new("Part")
