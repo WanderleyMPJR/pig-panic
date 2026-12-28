@@ -1579,33 +1579,42 @@ do
                     return p
                 end
                 local bodyScars={}
-                local torso=part("Torso musculoso",Enum.PartType.Ball,Vector3.new(2.85,2.45,1.65),green)
-                local chest=part("Peitoral",Enum.PartType.Ball,Vector3.new(2.6,1.05,1.55),lightGreen)
-                local belly=part("Abdomen",Enum.PartType.Ball,Vector3.new(1.85,1.5,1.45),green)
-                local neck=part("Pescoco",Enum.PartType.Cylinder,Vector3.new(0.6,0.85,0.85),darkGreen)
-                local head=part("Cabeca larga",Enum.PartType.Ball,Vector3.new(1.8,1.45,1.45),green)
-                local jaw=part("Mandibula forte",Enum.PartType.Ball,Vector3.new(1.55,0.65,1.22),lightGreen)
+                -- Hard-surface sculpt: every silhouette is angular, never a sphere or cylinder.
+                local sculpt={}
+                local function sculptPart(name,size,color,offset,material)
+                    local p=wedge(name,size,color)
+                    p.Material=material or Enum.Material.SmoothPlastic
+                    table.insert(sculpt,{p,offset})
+                    return p
+                end
+                local scars={}
+                local torso=part("Torso musculoso angular",Enum.PartType.Block,Vector3.new(2.48,2.18,1.48),green)
+                local chest=part("Base do peitoral",Enum.PartType.Block,Vector3.new(2.35,0.9,1.22),green)
+                local belly=part("Abdomen angular",Enum.PartType.Block,Vector3.new(1.65,1.25,1.26),green)
+                local neck=part("Pescoco",Enum.PartType.Block,Vector3.new(0.6,0.85,0.85),darkGreen)
+                local head=part("Cranio angular",Enum.PartType.Block,Vector3.new(1.62,1.3,1.26),green)
+                local jaw=part("Mandibula forte",Enum.PartType.Block,Vector3.new(1.48,0.53,1.14),lightGreen)
                 local brow=part("Sobrancelha pesada",Enum.PartType.Block,Vector3.new(1.5,0.28,0.35),darkGreen)
-                local nose=part("Nariz",Enum.PartType.Ball,Vector3.new(0.65,0.47,0.52),green)
+                local nose=part("Nariz",Enum.PartType.Block,Vector3.new(0.65,0.47,0.52),green)
                 local armor=part("Peitoral de ferro",Enum.PartType.Block,Vector3.new(2.3,0.65,0.26),iron,Enum.Material.Metal)
                 local belt=part("Cinto",Enum.PartType.Block,Vector3.new(2.05,0.31,1.36),leather,Enum.Material.Fabric)
                 local buckle=part("Fivela",Enum.PartType.Block,Vector3.new(0.39,0.32,0.1),steel,Enum.Material.Metal)
                 local eyes,tusks,arms,forearms,hands,shoulders,legs,boots,bracers={}, {}, {}, {}, {}, {}, {}, {}, {}
                 for n=1,2 do
-                    eyes[n]=part("Olho",Enum.PartType.Ball,Vector3.new(0.3,0.23,0.14),Color3.fromRGB(228,175,64))
+                    eyes[n]=part("Olho",Enum.PartType.Block,Vector3.new(0.3,0.23,0.14),Color3.fromRGB(228,175,64))
                     tusks[n]=wedge("Presa",Vector3.new(0.32,0.57,0.26),ivory)
-                    arms[n]=part("Braco musculoso",Enum.PartType.Ball,Vector3.new(1.05,1.58,1.05),green)
-                    forearms[n]=part("Antebraco",Enum.PartType.Ball,Vector3.new(1.02,1.23,0.99),green)
-                    hands[n]=part("Punho",Enum.PartType.Ball,Vector3.new(0.72,0.72,0.76),lightGreen)
-                    shoulders[n]=part("Ombreira pesada",Enum.PartType.Ball,Vector3.new(1.23,0.75,1.2),iron,Enum.Material.Metal)
-                    legs[n]=part("Coxa",Enum.PartType.Ball,Vector3.new(1.05,1.65,1.06),darkGreen)
+                    arms[n]=part("Braco musculoso",Enum.PartType.Block,Vector3.new(1.05,1.58,1.05),green)
+                    forearms[n]=part("Antebraco",Enum.PartType.Block,Vector3.new(1.02,1.23,0.99),green)
+                    hands[n]=part("Punho",Enum.PartType.Block,Vector3.new(0.72,0.72,0.76),lightGreen)
+                    shoulders[n]=part("Ombreira pesada",Enum.PartType.Block,Vector3.new(1.23,0.75,1.2),iron,Enum.Material.Metal)
+                    legs[n]=part("Coxa",Enum.PartType.Block,Vector3.new(1.05,1.65,1.06),darkGreen)
                     boots[n]=part("Bota de guerra",Enum.PartType.Block,Vector3.new(0.87,0.65,1.25),leather,Enum.Material.Fabric)
-                    bracers[n]=part("Bracelete",Enum.PartType.Cylinder,Vector3.new(0.42,1.1,1.1),iron,Enum.Material.Metal)
+                    bracers[n]=part("Bracelete",Enum.PartType.Block,Vector3.new(0.42,1.1,1.1),iron,Enum.Material.Metal)
                 end
                 local scar=part("Cicatriz",Enum.PartType.Block,Vector3.new(0.12,0.62,0.04),Color3.fromRGB(123,70,59))
-                local jawPlate=part("Protetor mandibular",Enum.PartType.Ball,Vector3.new(1.5,0.31,0.85),iron,Enum.Material.Metal)
-                local noseRing=part("Argola nasal",Enum.PartType.Cylinder,Vector3.new(0.12,0.26,0.26),steel,Enum.Material.Metal)
-                local helmet=part("Elmo de guerra",Enum.PartType.Ball,Vector3.new(1.9,0.42,1.55),iron,Enum.Material.Metal)
+                local jawPlate=part("Protetor mandibular",Enum.PartType.Block,Vector3.new(1.42,0.24,0.78),iron,Enum.Material.Metal)
+                local noseRing=part("Argola nasal",Enum.PartType.Block,Vector3.new(0.12,0.26,0.26),steel,Enum.Material.Metal)
+                local helmet=part("Elmo de guerra angular",Enum.PartType.Block,Vector3.new(1.72,0.34,1.38),iron,Enum.Material.Metal)
                 local helmetRidge=part("Crista do elmo",Enum.PartType.Block,Vector3.new(0.23,0.43,1.4),steel,Enum.Material.Metal)
                 local shoulderSpikes={}
                 for n=1,2 do
@@ -1614,12 +1623,29 @@ do
                 for n=1,3 do
                     bodyScars[n]=part("Cicatriz de batalha",Enum.PartType.Block,Vector3.new(0.07,0.48,0.045),Color3.fromRGB(130,79,62))
                 end
-                local axeHandle=part("Cabo do machado",Enum.PartType.Cylinder,Vector3.new(3.5,0.22,0.22),leather,Enum.Material.Wood)
+                local axeHandle=part("Cabo do machado",Enum.PartType.Block,Vector3.new(3.5,0.22,0.22),leather,Enum.Material.Wood)
                 local axeSocket=part("Encaixe metalico",Enum.PartType.Block,Vector3.new(0.48,0.48,0.49),iron,Enum.Material.Metal)
                 local axeHead=wedge("Lamina afiada do machado",Vector3.new(1.45,1.75,0.42),steel)
                 local axeEdge=wedge("Gume do machado",Vector3.new(0.34,1.73,0.44),Color3.fromRGB(203,200,187))
                 local axeBack=wedge("Contrapeso do machado",Vector3.new(0.7,1.1,0.4),iron)
-                local axeRune=part("Runa do machado",Enum.PartType.Ball,Vector3.new(0.23,0.23,0.08),Color3.fromRGB(100,206,139),Enum.Material.Neon)
+                local axeRune=part("Runa do machado",Enum.PartType.Block,Vector3.new(0.23,0.23,0.08),Color3.fromRGB(100,206,139),Enum.Material.Neon)
+                -- Sculpted anatomy: trapezius, deltoids, separated pectorals, six-pack,
+                -- obliques, cheekbones and jaw facets, all using angular wedge surfaces.
+                for side=-1,1,2 do
+                    sculptPart("Trapezio definido",Vector3.new(0.85,0.74,0.82),darkGreen,CFrame.new(side*0.9,1.12,0.02)*CFrame.Angles(0,side*0.3,side*0.28))
+                    sculptPart("Peitoral esculpido",Vector3.new(1.14,0.74,0.48),lightGreen,CFrame.new(side*0.66,0.69,-0.92)*CFrame.Angles(0,side*0.18,0))
+                    sculptPart("Obliquo",Vector3.new(0.47,1.0,0.43),darkGreen,CFrame.new(side*0.89,-0.3,-0.65)*CFrame.Angles(0,side*0.28,side*0.16))
+                    sculptPart("Maxilar facetado",Vector3.new(0.64,0.61,0.6),green,CFrame.new(side*0.61,1.62,-0.56)*CFrame.Angles(0,side*0.3,0))
+                    sculptPart("Macas do rosto",Vector3.new(0.68,0.38,0.39),lightGreen,CFrame.new(side*0.59,2.04,-0.78))
+                    sculptPart("Testa angular",Vector3.new(0.72,0.45,0.41),darkGreen,CFrame.new(side*0.49,2.36,-0.64))
+                    sculptPart("Tendao do pescoco",Vector3.new(0.24,0.67,0.35),lightGreen,CFrame.new(side*0.4,1.33,-0.43)*CFrame.Angles(0,0,side*0.18))
+                    for row=1,3 do
+                        sculptPart("Abdominal definido",Vector3.new(0.61,0.29,0.22),lightGreen,CFrame.new(side*0.36,0.23-(row-1)*0.35,-0.79))
+                    end
+                end
+                for n=1,4 do
+                    sculptPart("Placa de armadura",Vector3.new(0.38,0.3,0.18),iron,CFrame.new(-0.72+(n-1)*0.48,0.96,-1.02),Enum.Material.Metal)
+                end
                 local effectFolder=Instance.new("Folder")
                 effectFolder.Name="Orc Effects"
                 effectFolder.Parent=folder
@@ -1646,6 +1672,7 @@ do
                     body.CFrame=cf
                     body.Size=Vector3.new(3.6,6.5,3)
                     torso.CFrame=cf*CFrame.new(0,0.35,0)
+                    for _,piece in ipairs(sculpt) do piece[1].CFrame=cf*piece[2] end
                     chest.CFrame=cf*CFrame.new(0,0.67,-0.12)
                     belly.CFrame=cf*CFrame.new(0,-0.35,0.05)
                     neck.CFrame=cf*CFrame.new(0,1.38,0)*CFrame.Angles(0,0,math.pi/2)
