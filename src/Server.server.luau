@@ -1442,6 +1442,8 @@ do
                 p.Parent = body
                 return p
             end
+            local shieldRaised=true
+            local swingCount=0
             local render: (Vector3,Vector3,number,boolean,boolean,number)->()
             if spec.Name == "Goblin" then
                 local skin = Color3.fromRGB(111,163,65)
@@ -1548,8 +1550,6 @@ do
                     end
                 end
             elseif spec.Name == "Skeleton Warrior" then
-                local shieldRaised=true
-                local swingCount=0
                 local bone=Color3.fromRGB(213,204,173)
                 local shadow=Color3.fromRGB(37,36,42)
                 local iron=Color3.fromRGB(85,79,74)
@@ -1597,11 +1597,63 @@ do
                     shoulders[n]=wedge("Ombreira enferrujada",Vector3.new(0.75,0.42,0.74),rust)
                     hands[n]=part("Mao ossea",Enum.PartType.Block,Vector3.new(0.3,0.34,0.27),bone)
                 end
-                local swordHandle=part("Punho espada",Enum.PartType.Cylinder,Vector3.new(0.9,0.16,0.16),shadow)
-                local swordGuard=part("Guarda espada",Enum.PartType.Block,Vector3.new(0.88,0.15,0.2),rust)
-                local swordBlade=wedge("Lamina enferrujada",Vector3.new(0.45,2.05,0.18),iron)
-                local shield=part("Escudo de ferro",Enum.PartType.Block,Vector3.new(1.25,1.68,0.2),iron)
-                local shieldBoss=part("Centro escudo",Enum.PartType.Ball,Vector3.new(0.43,0.43,0.22),rust)
+                local swordParts,shieldParts={},{}
+                local function equip(group,name,shape,size,color,offset,material)
+                    local p=part(name,shape,size,color)
+                    p.Material=material or Enum.Material.Metal
+                    table.insert(group,{p,offset})
+                    return p
+                end
+                local B,C=Enum.PartType.Block,Enum.PartType.Cylinder
+                local steel=Color3.fromRGB(151,153,151)
+                local edge=Color3.fromRGB(192,190,179)
+                local wood=Color3.fromRGB(72,45,29)
+                local function sword(name,shape,size,color,offset,material)
+                    return equip(swordParts,name,shape,size,color,offset,material)
+                end
+                local function disc(name,diameter,depth,color,z,material)
+                    return equip(shieldParts,name,C,Vector3.new(depth,diameter,diameter),color,CFrame.new(0,0,z)*CFrame.Angles(0,math.pi/2,0),material)
+                end
+                disc("Aro circular de ferro",1.94,0.24,iron,0)
+                disc("Madeira circular",1.72,0.15,wood,-0.09,Enum.Material.Wood)
+                disc("Reforco central",0.52,0.23,iron,-0.22)
+                disc("Centro convexo",0.33,0.27,steel,-0.30)
+                for n=1,12 do
+                    local a=n*math.pi/6
+                    equip(shieldParts,"Rebite",Enum.PartType.Ball,Vector3.new(0.095,0.095,0.075),steel,CFrame.new(math.cos(a)*0.9,math.sin(a)*0.9,-0.145))
+                end
+                for n=-2,2 do
+                    local x=n*0.27
+                    local length=2*math.sqrt(0.81^2-x*x)
+                    equip(shieldParts,"Junta de madeira",B,Vector3.new(0.018,length,0.012),Color3.fromRGB(38,25,20),CFrame.new(x,0,-0.172),Enum.Material.Wood)
+                end
+                for n=1,4 do
+                    local a=n*1.7
+                    equip(shieldParts,"Marca de batalha",B,Vector3.new(0.23,0.025,0.013),rust,CFrame.new(math.cos(a)*0.61,math.sin(a)*0.61,-0.18)*CFrame.Angles(0,0,a+0.4))
+                end
+                equip(shieldParts,"Alca traseira",B,Vector3.new(0.48,0.16,0.19),shadow,CFrame.new(0,0,0.19),Enum.Material.Fabric)
+                sword("Cabo de couro",C,Vector3.new(0.52,0.18,0.18),shadow,CFrame.Angles(0,0,math.pi/2),Enum.Material.Fabric)
+                for n=1,6 do
+                    sword("Enrolamento do cabo",C,Vector3.new(0.035,0.2,0.2),wood,CFrame.new(0,(n-3.5)*0.075,0)*CFrame.Angles(0,0,math.pi/2),Enum.Material.Fabric)
+                end
+                sword("Pomo",Enum.PartType.Ball,Vector3.new(0.25,0.22,0.25),iron,CFrame.new(0,0.35,0))
+                sword("Guarda transversal",B,Vector3.new(0.86,0.13,0.22),iron,CFrame.new(0,-0.34,0))
+                for side=-1,1,2 do
+                    sword("Extremidade da guarda",Enum.PartType.Ball,Vector3.new(0.18,0.18,0.21),rust,CFrame.new(side*0.43,-0.34,0))
+                    sword("Gume",B,Vector3.new(0.045,1.88,0.075),edge,CFrame.new(side*0.19,-1.37,0))
+                end
+                sword("Lamina de aco",B,Vector3.new(0.38,1.88,0.12),steel,CFrame.new(0,-1.37,0))
+                sword("Canal central",B,Vector3.new(0.07,1.56,0.015),iron,CFrame.new(0,-1.3,-0.067))
+                for side=-1,1,2 do
+                    local tip=wedge("Ponta afiada",Vector3.new(0.12,0.19,0.48),steel)
+                    table.insert(swordParts,{tip,CFrame.new(side*0.095,-2.55,0)*CFrame.Angles(0,side*math.pi/2,math.pi/2)})
+                end
+                for n=1,3 do
+                    sword("Ferrugem",B,Vector3.new(0.07,0.15,0.012),rust,CFrame.new((n%2==0 and -1 or 1)*0.11,-0.65-n*0.42,-0.069)*CFrame.Angles(0,0,0.25*n))
+                end
+                local function poseEquipment(group,cf)
+                    for _,item in ipairs(group) do item[1].CFrame=cf*item[2] end
+                end
                 local function boneBetween(p,a,b)
                     local delta=b-a
                     p.CFrame=CFrame.lookAt((a+b)/2,b)*CFrame.Angles(math.pi/2,0,0)
@@ -1635,13 +1687,10 @@ do
                         feet[n].CFrame=leg*CFrame.new(0,-1.43,-0.22)
                         if n==1 then
                             local sc=arm*CFrame.new(0,-1.1,-0.56)*CFrame.Angles(0,guard and 0.18 or -0.55,0)
-                            shield.CFrame=sc
-                            shieldBoss.CFrame=sc*CFrame.new(0,0,-0.15)
+                            poseEquipment(shieldParts,sc)
                         else
                             local blade=arm*CFrame.new(0,-1.6,-0.2)*CFrame.Angles(vertical and -0.1 or strike*1.05,0,math.pi)
-                            swordHandle.CFrame=blade*CFrame.new(0,-0.35,0)*CFrame.Angles(0,0,math.pi/2)
-                            swordGuard.CFrame=blade*CFrame.new(0,-0.8,0)
-                            swordBlade.CFrame=blade*CFrame.new(0,-1.8,0)
+                            poseEquipment(swordParts,blade)
                         end
                     end
                     for n=1,6 do
