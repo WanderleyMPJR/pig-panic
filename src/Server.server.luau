@@ -1449,6 +1449,10 @@ do
             local skeletonFacing=Vector3.new(0,0,1)
             local skeletonPosition=home
             local skeletonEffects: (string,Vector3,Vector3)->() = function() end
+            local orcAttack="horizontal"
+            local orcAttackStart=-100
+            local orcEnraged=false
+            local orcEffects: (Vector3,boolean)->() = function() end
             local render: (Vector3,Vector3,number,boolean,boolean,number)->()
             if spec.Name == "Goblin" then
                 local skin = Color3.fromRGB(111,163,65)
@@ -1552,6 +1556,119 @@ do
                             club.CFrame = grip*CFrame.new(0,0,-0.7)*CFrame.Angles(0,math.pi/2,0)
                             clubHead.CFrame = grip*CFrame.new(0,0,-1.65)*CFrame.Angles(math.pi/2,0,0)
                         end
+                    end
+                end
+            elseif spec.Name == "Orc" then
+                local green=Color3.fromRGB(61,108,49)
+                local lightGreen=Color3.fromRGB(94,145,64)
+                local darkGreen=Color3.fromRGB(34,71,38)
+                local iron=Color3.fromRGB(86,83,79)
+                local steel=Color3.fromRGB(165,165,156)
+                local leather=Color3.fromRGB(72,43,29)
+                local ivory=Color3.fromRGB(232,216,174)
+                local function part(name,shape,size,color,material)
+                    local p=detail(name,shape,color,0)
+                    p.Size=size
+                    p.Material=material or Enum.Material.SmoothPlastic
+                    return p
+                end
+                local function wedge(name,size,color)
+                    local p=Instance.new("WedgePart")
+                    p.Name=name; p.Size=size; p.Color=color; p.Material=Enum.Material.Metal
+                    p.Anchored=true; p.CanCollide=false; p.CanTouch=false; p.CanQuery=false; p.Parent=body
+                    return p
+                end
+                local torso=part("Torso musculoso",Enum.PartType.Ball,Vector3.new(2.85,2.45,1.65),green)
+                local chest=part("Peitoral",Enum.PartType.Ball,Vector3.new(2.6,1.05,1.55),lightGreen)
+                local belly=part("Abdomen",Enum.PartType.Ball,Vector3.new(1.85,1.5,1.45),green)
+                local neck=part("Pescoco",Enum.PartType.Cylinder,Vector3.new(0.6,0.85,0.85),darkGreen)
+                local head=part("Cabeca larga",Enum.PartType.Ball,Vector3.new(1.8,1.45,1.45),green)
+                local jaw=part("Mandibula forte",Enum.PartType.Ball,Vector3.new(1.55,0.65,1.22),lightGreen)
+                local brow=part("Sobrancelha pesada",Enum.PartType.Block,Vector3.new(1.5,0.28,0.35),darkGreen)
+                local nose=part("Nariz",Enum.PartType.Ball,Vector3.new(0.65,0.47,0.52),green)
+                local armor=part("Peitoral de ferro",Enum.PartType.Block,Vector3.new(2.3,0.65,0.26),iron,Enum.Material.Metal)
+                local belt=part("Cinto",Enum.PartType.Block,Vector3.new(2.05,0.31,1.36),leather,Enum.Material.Fabric)
+                local buckle=part("Fivela",Enum.PartType.Block,Vector3.new(0.39,0.32,0.1),steel,Enum.Material.Metal)
+                local eyes,tusks,arms,forearms,hands,shoulders,legs,boots,bracers={}, {}, {}, {}, {}, {}, {}, {}, {}
+                for n=1,2 do
+                    eyes[n]=part("Olho",Enum.PartType.Ball,Vector3.new(0.3,0.23,0.14),Color3.fromRGB(228,175,64))
+                    tusks[n]=wedge("Presa",Vector3.new(0.32,0.57,0.26),ivory)
+                    arms[n]=part("Braco musculoso",Enum.PartType.Ball,Vector3.new(1.05,1.58,1.05),green)
+                    forearms[n]=part("Antebraco",Enum.PartType.Ball,Vector3.new(1.02,1.23,0.99),green)
+                    hands[n]=part("Punho",Enum.PartType.Ball,Vector3.new(0.72,0.72,0.76),lightGreen)
+                    shoulders[n]=part("Ombreira pesada",Enum.PartType.Ball,Vector3.new(1.23,0.75,1.2),iron,Enum.Material.Metal)
+                    legs[n]=part("Coxa",Enum.PartType.Ball,Vector3.new(1.05,1.65,1.06),darkGreen)
+                    boots[n]=part("Bota de guerra",Enum.PartType.Block,Vector3.new(0.87,0.65,1.25),leather,Enum.Material.Fabric)
+                    bracers[n]=part("Bracelete",Enum.PartType.Cylinder,Vector3.new(0.42,1.1,1.1),iron,Enum.Material.Metal)
+                end
+                local scar=part("Cicatriz",Enum.PartType.Block,Vector3.new(0.12,0.62,0.04),Color3.fromRGB(123,70,59))
+                local axeHandle=part("Cabo do machado",Enum.PartType.Cylinder,Vector3.new(3.5,0.22,0.22),leather,Enum.Material.Wood)
+                local axeSocket=part("Encaixe metalico",Enum.PartType.Block,Vector3.new(0.48,0.48,0.49),iron,Enum.Material.Metal)
+                local axeHead=wedge("Lamina afiada do machado",Vector3.new(1.1,1.48,0.42),steel)
+                local axeEdge=wedge("Gume do machado",Vector3.new(0.25,1.47,0.43),Color3.fromRGB(203,200,187))
+                local axeBack=wedge("Contrapeso do machado",Vector3.new(0.5,0.86,0.38),iron)
+                local effectFolder=Instance.new("Folder")
+                effectFolder.Name="Orc Effects"
+                effectFolder.Parent=folder
+                orcEffects=function(at,isRage)
+                    if not body.Parent then return end
+                    local anchor=Instance.new("Part")
+                    anchor.Name=isRage and "Furia" or "Impacto do machado"
+                    anchor.Anchored=true; anchor.Transparency=1; anchor.CanCollide=false; anchor.CanTouch=false; anchor.CanQuery=false
+                    anchor.Size=Vector3.new(0.2,0.2,0.2); anchor.Position=at; anchor.Parent=effectFolder
+                    local emitter=Instance.new("ParticleEmitter")
+                    emitter.Texture="rbxasset://textures/particles/sparkles_main.dds"
+                    emitter.Rate=0; emitter.Lifetime=NumberRange.new(0.2,0.55)
+                    emitter.Speed=NumberRange.new(5,12); emitter.SpreadAngle=Vector2.new(90,90)
+                    emitter.Size=NumberSequence.new({NumberSequenceKeypoint.new(0,0.6),NumberSequenceKeypoint.new(1,0)})
+                    emitter.Color=ColorSequence.new(isRage and Color3.fromRGB(245,70,42) or Color3.fromRGB(179,150,99))
+                    emitter.Parent=anchor; emitter:Emit(isRage and 28 or 16)
+                    task.delay(1,function() anchor:Destroy() end)
+                end
+                render=function(position,facing,now,moving,chasing,nextAttack)
+                    local age=now-orcAttackStart
+                    local strike=age>=0.28 and age<0.92 and math.sin((age-0.28)/0.64*math.pi) or 0
+                    local walk=moving and math.sin(now*(orcEnraged and 10 or 7)+index)*0.5 or 0
+                    local cf=CFrame.lookAt(Vector3.new(position.X,3.25,position.Z),Vector3.new(position.X,3.25,position.Z)+facing)
+                    body.CFrame=cf
+                    body.Size=Vector3.new(3.6,6.5,3)
+                    torso.CFrame=cf*CFrame.new(0,0.35,0)
+                    chest.CFrame=cf*CFrame.new(0,0.67,-0.12)
+                    belly.CFrame=cf*CFrame.new(0,-0.35,0.05)
+                    neck.CFrame=cf*CFrame.new(0,1.38,0)*CFrame.Angles(0,0,math.pi/2)
+                    head.CFrame=cf*CFrame.new(0,1.95,-0.14)
+                    jaw.CFrame=cf*CFrame.new(0,1.5,-0.34)
+                    brow.CFrame=cf*CFrame.new(0,2.18,-0.75)
+                    nose.CFrame=cf*CFrame.new(0,1.87,-0.87)
+                    armor.CFrame=cf*CFrame.new(0,0.86,-0.77)
+                    belt.CFrame=cf*CFrame.new(0,-0.75,0)
+                    buckle.CFrame=cf*CFrame.new(0,-0.75,-0.72)
+                    scar.CFrame=cf*CFrame.new(-0.55,1.9,-0.87)*CFrame.Angles(0,0,0.45)
+                    for n=1,2 do
+                        local side=n==1 and -1 or 1
+                        eyes[n].CFrame=cf*CFrame.new(side*0.46,2.08,-0.86)
+                        tusks[n].CFrame=cf*CFrame.new(side*0.55,1.48,-0.96)*CFrame.Angles(0,0,side*0.15)
+                        local arm=cf*CFrame.new(side*1.7,0.65,0)*CFrame.Angles(n==2 and -strike*(orcAttack=="crush" and 1.9 or 1.1) or -0.22,0,side*0.16)
+                        shoulders[n].CFrame=arm*CFrame.new(0,0.1,0)
+                        arms[n].CFrame=arm*CFrame.new(0,-0.63,0)
+                        forearms[n].CFrame=arm*CFrame.new(0,-1.45,-0.1)
+                        bracers[n].CFrame=arm*CFrame.new(0,-1.43,-0.1)*CFrame.Angles(0,0,math.pi/2)
+                        hands[n].CFrame=arm*CFrame.new(0,-2.04,-0.14)
+                        local leg=cf*CFrame.new(side*0.68,-1.03,0)*CFrame.Angles(walk*(n==1 and 1 or -1),0,0)
+                        legs[n].CFrame=leg*CFrame.new(0,-0.53,0)
+                        boots[n].CFrame=leg*CFrame.new(0,-1.52,-0.2)
+                        if n==2 then
+                            local weapon=arm*CFrame.new(0,-2.15,-0.2)*CFrame.Angles(0,0,math.pi/2+strike*0.85)
+                            axeHandle.CFrame=weapon*CFrame.new(0,-0.55,0)*CFrame.Angles(0,0,math.pi/2)
+                            axeSocket.CFrame=weapon*CFrame.new(0,-2.05,0)
+                            axeHead.CFrame=weapon*CFrame.new(-0.65,-2.05,0)*CFrame.Angles(0,math.pi/2,0)
+                            axeEdge.CFrame=weapon*CFrame.new(-1.18,-2.05,0)*CFrame.Angles(0,math.pi/2,0)
+                            axeBack.CFrame=weapon*CFrame.new(0.52,-2.05,0)*CFrame.Angles(0,-math.pi/2,0)
+                        end
+                    end
+                    if orcEnraged then
+                        eyes[1].Color=Color3.fromRGB(255,71,42)
+                        eyes[2].Color=Color3.fromRGB(255,71,42)
                     end
                 end
             elseif spec.Name == "Skeleton Warrior" then
@@ -1995,6 +2112,10 @@ do
                     end
                 end
                 hp = math.max(0,hp-damage)
+                if spec.Name=="Orc" and not orcEnraged and hp>0 and hp<=spec.Health*0.3 then
+                    orcEnraged=true
+                    orcEffects(body.Position+Vector3.new(0,2,0),true)
+                end
                 healthUI()
                 if hp == 0 then
                     alive = false
@@ -2049,7 +2170,11 @@ do
                         if nearest <= 4 then
                             goal = position
                             if victim and now >= nextAttack then
-                                nextAttack = now+2
+                                nextAttack = now+(spec.Name=="Orc" and (orcEnraged and 1.4 or 2.1) or 2)
+                                if spec.Name=="Orc" then
+                                    orcAttack=({"horizontal","crush","charge"})[(math.floor(now*10)+index)%3+1]
+                                    orcAttackStart=now
+                                end
                                 if spec.Name == "Skeleton Warrior" then
                                     swingCount += 1
                                     local moves={"horizontal","vertical","thrust","bash","spin","counter"}
@@ -2058,7 +2183,7 @@ do
                                     if skeletonAttack=="bash" then skeletonEffects("block",position+Vector3.new(0,3,0),facing) end
                                 end
                                 if spec.Speed then
-                                    impactAt = now+(spec.Name == "Skeleton Warrior" and 0.66 or 0.62)
+                                    impactAt = now+(spec.Name == "Skeleton Warrior" and 0.66 or spec.Name=="Orc" and 0.72 or 0.62)
                                     impactVictim = victim
                                 else
                                     victim:TakeDamage(spec.Damage)
@@ -2080,7 +2205,16 @@ do
                     if impactVictim and now >= impactAt then
                         local root = impactVictim.Parent and impactVictim.Parent:FindFirstChild("HumanoidRootPart")
                         if root and root:IsA("BasePart") and impactVictim.Health > 0 and inside(root.Position) and (root.Position-position).Magnitude <= 5 then
-                            if spec.Name=="Skeleton Warrior" then
+                            if spec.Name=="Orc" then
+                                local amount=({horizontal=40,crush=55,charge=35})[orcAttack] or 40
+                                if orcEnraged then amount=math.floor(amount*1.2+0.5) end
+                                impactVictim:TakeDamage(amount)
+                                orcEffects(root.Position+Vector3.new(0,1,0),false)
+                                if orcAttack=="charge" then
+                                    local away=Vector3.new(root.Position.X-position.X,0,root.Position.Z-position.Z)
+                                    if away.Magnitude>0.1 then root.AssemblyLinearVelocity=away.Unit*25+Vector3.new(0,8,0) end
+                                end
+                            elseif spec.Name=="Skeleton Warrior" then
                                 local damages={horizontal=30,vertical=40,thrust=35,bash=15,spin=45,counter=35}
                                 local amount=damages[skeletonAttack] or spec.Damage
                                 local offset=Vector3.new(root.Position.X-position.X,0,root.Position.Z-position.Z)
@@ -2114,6 +2248,10 @@ do
                             if aim.Magnitude > 0.05 then facing = aim.Unit end
                         end
                         goal = position
+                        if spec.Name=="Orc" and orcAttack=="charge" and target and now>=nextAttack-1.75 and now<nextAttack-1.4 then
+                            local aim=Vector3.new(target.Position.X,position.Y,target.Position.Z)-position
+                            if aim.Magnitude>1.7 then goal=position+aim.Unit*math.min(aim.Magnitude-1.7,4) end
+                        end
                         if spec.Name == "Shadow Wolf" and target and now >= nextAttack-1.65 and now < nextAttack-1.38 then
                             local aim = Vector3.new(target.Position.X,position.Y,target.Position.Z)-position
                             if aim.Magnitude > 1.5 then goal=position+aim.Unit*math.min(aim.Magnitude-1.5,3) end
@@ -2122,7 +2260,7 @@ do
                     local delta = goal-position
                     if delta.Magnitude > 0.05 then
                         facing = delta.Unit
-                        position += delta.Unit*math.min(delta.Magnitude,dt*(spec.Speed and (chasing and spec.Speed or 3) or 5))
+                        position += delta.Unit*math.min(delta.Magnitude,dt*(spec.Speed and (chasing and spec.Speed*(spec.Name=="Orc" and orcEnraged and 1.2 or 1) or 3) or 5))
                     end
                     local offset = position-center
                     if offset.Magnitude > radius then position = center+offset.Unit*radius end
@@ -2149,8 +2287,12 @@ do
         Name="Skeleton Warrior", Level=15, Health=550, Damage=30,
         XP=100, Coins=70, Respawn=25, Speed=7,
     })
+    spawnTerritory(FOREST+Vector3.new(-39,1.7,38),19,5,{
+        Name="Orc", Level=25, Health=900, Damage=40,
+        XP=160, Coins=110, Respawn=30, Speed=6,
+    })
 end
--- Two remaining clearings are reserved for future NPC species.
+-- One remaining clearing is reserved for the Golem.
 
 -- Legacy arena architecture removed.
 pavilion("Centro de clonagem", Config.LAB_POS, 30, 26, cyan)
