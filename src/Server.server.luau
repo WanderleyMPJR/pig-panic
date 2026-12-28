@@ -1666,7 +1666,19 @@ do
                 end
                 render=function(position,facing,now,moving,chasing,nextAttack)
                     local age=now-orcAttackStart
-                    local strike=age>=0.28 and age<0.92 and math.sin((age-0.28)/0.64*math.pi) or 0
+                    -- Wind up behind the shoulder, then chop FORWARD toward -Z.
+                    -- Contact is around age 0.72s, matching the server hit frame.
+                    local swing=0
+                    if age>=0 and age<0.25 then
+                        swing=-0.55*math.sin(age/0.25*math.pi/2)
+                    elseif age>=0.25 and age<0.72 then
+                        local t=(age-0.25)/0.47
+                        swing=-0.55+2.35*(t*t*(3-2*t))
+                    elseif age>=0.72 and age<1.08 then
+                        local t=(age-0.72)/0.36
+                        swing=1.8*(1-t*t*(3-2*t))
+                    end
+                    local strike=math.max(0,swing/1.8)
                     local walk=moving and math.sin(now*(orcEnraged and 10 or 7)+index)*0.5 or 0
                     local cf=CFrame.lookAt(Vector3.new(position.X,3.25,position.Z),Vector3.new(position.X,3.25,position.Z)+facing)
                     body.CFrame=cf
@@ -1693,7 +1705,7 @@ do
                         local side=n==1 and -1 or 1
                         eyes[n].CFrame=cf*CFrame.new(side*0.46,2.08,-0.86)
                         tusks[n].CFrame=cf*CFrame.new(side*0.55,1.48,-0.96)*CFrame.Angles(0,0,side*0.15)
-                        local arm=cf*CFrame.new(side*1.7,0.65,0)*CFrame.Angles(n==2 and -strike*(orcAttack=="crush" and 1.9 or 1.1) or -0.22,0,side*0.16)
+                        local arm=cf*CFrame.new(side*1.7,0.65,0)*CFrame.Angles(n==2 and swing or -0.22,0,side*0.16)
                         shoulders[n].CFrame=arm*CFrame.new(0,0.1,0)
                         shoulderSpikes[n].CFrame=arm*CFrame.new(0,0.65,0)*CFrame.Angles(0,0,side*0.25)
                         arms[n].CFrame=arm*CFrame.new(0,-0.63,0)
@@ -1704,7 +1716,8 @@ do
                         legs[n].CFrame=leg*CFrame.new(0,-0.53,0)
                         boots[n].CFrame=leg*CFrame.new(0,-1.52,-0.2)
                         if n==2 then
-                            local weapon=arm*CFrame.new(0,-2.15,-0.2)*CFrame.Angles(0,0,math.pi/2+strike*0.85)
+                            -- The axe follows the hand without a second rotation that flips it backward.
+                            local weapon=arm*CFrame.new(0,-2.15,-0.2)
                             axeHandle.CFrame=weapon*CFrame.new(0,-0.55,0)*CFrame.Angles(0,0,math.pi/2)
                             axeSocket.CFrame=weapon*CFrame.new(0,-2.05,0)
                             axeHead.CFrame=weapon*CFrame.new(-0.65,-2.05,0)*CFrame.Angles(0,math.pi/2,0)
