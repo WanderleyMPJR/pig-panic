@@ -1578,6 +1578,7 @@ do
                     p.Anchored=true; p.CanCollide=false; p.CanTouch=false; p.CanQuery=false; p.Parent=body
                     return p
                 end
+                local bodyScars={}
                 local torso=part("Torso musculoso",Enum.PartType.Ball,Vector3.new(2.85,2.45,1.65),green)
                 local chest=part("Peitoral",Enum.PartType.Ball,Vector3.new(2.6,1.05,1.55),lightGreen)
                 local belly=part("Abdomen",Enum.PartType.Ball,Vector3.new(1.85,1.5,1.45),green)
@@ -1602,11 +1603,23 @@ do
                     bracers[n]=part("Bracelete",Enum.PartType.Cylinder,Vector3.new(0.42,1.1,1.1),iron,Enum.Material.Metal)
                 end
                 local scar=part("Cicatriz",Enum.PartType.Block,Vector3.new(0.12,0.62,0.04),Color3.fromRGB(123,70,59))
+                local jawPlate=part("Protetor mandibular",Enum.PartType.Ball,Vector3.new(1.5,0.31,0.85),iron,Enum.Material.Metal)
+                local noseRing=part("Argola nasal",Enum.PartType.Cylinder,Vector3.new(0.12,0.26,0.26),steel,Enum.Material.Metal)
+                local helmet=part("Elmo de guerra",Enum.PartType.Ball,Vector3.new(1.9,0.42,1.55),iron,Enum.Material.Metal)
+                local helmetRidge=part("Crista do elmo",Enum.PartType.Block,Vector3.new(0.23,0.43,1.4),steel,Enum.Material.Metal)
+                local shoulderSpikes={}
+                for n=1,2 do
+                    shoulderSpikes[n]=wedge("Espinho da ombreira",Vector3.new(0.4,0.78,0.46),steel)
+                end
+                for n=1,3 do
+                    bodyScars[n]=part("Cicatriz de batalha",Enum.PartType.Block,Vector3.new(0.07,0.48,0.045),Color3.fromRGB(130,79,62))
+                end
                 local axeHandle=part("Cabo do machado",Enum.PartType.Cylinder,Vector3.new(3.5,0.22,0.22),leather,Enum.Material.Wood)
                 local axeSocket=part("Encaixe metalico",Enum.PartType.Block,Vector3.new(0.48,0.48,0.49),iron,Enum.Material.Metal)
-                local axeHead=wedge("Lamina afiada do machado",Vector3.new(1.1,1.48,0.42),steel)
-                local axeEdge=wedge("Gume do machado",Vector3.new(0.25,1.47,0.43),Color3.fromRGB(203,200,187))
-                local axeBack=wedge("Contrapeso do machado",Vector3.new(0.5,0.86,0.38),iron)
+                local axeHead=wedge("Lamina afiada do machado",Vector3.new(1.45,1.75,0.42),steel)
+                local axeEdge=wedge("Gume do machado",Vector3.new(0.34,1.73,0.44),Color3.fromRGB(203,200,187))
+                local axeBack=wedge("Contrapeso do machado",Vector3.new(0.7,1.1,0.4),iron)
+                local axeRune=part("Runa do machado",Enum.PartType.Ball,Vector3.new(0.23,0.23,0.08),Color3.fromRGB(100,206,139),Enum.Material.Neon)
                 local effectFolder=Instance.new("Folder")
                 effectFolder.Name="Orc Effects"
                 effectFolder.Parent=folder
@@ -1640,6 +1653,11 @@ do
                     jaw.CFrame=cf*CFrame.new(0,1.5,-0.34)
                     brow.CFrame=cf*CFrame.new(0,2.18,-0.75)
                     nose.CFrame=cf*CFrame.new(0,1.87,-0.87)
+                    jawPlate.CFrame=cf*CFrame.new(0,1.37,-0.46)
+                    noseRing.CFrame=cf*CFrame.new(0,1.68,-1.10)*CFrame.Angles(0,0,math.pi/2)
+                    helmet.CFrame=cf*CFrame.new(0,2.54,-0.08)
+                    helmetRidge.CFrame=cf*CFrame.new(0,2.78,-0.07)
+                    for n=1,3 do bodyScars[n].CFrame=cf*CFrame.new(-0.55+(n-1)*0.33,0.5-(n-1)*0.2,-0.92)*CFrame.Angles(0,0,0.55) end
                     armor.CFrame=cf*CFrame.new(0,0.86,-0.77)
                     belt.CFrame=cf*CFrame.new(0,-0.75,0)
                     buckle.CFrame=cf*CFrame.new(0,-0.75,-0.72)
@@ -1650,6 +1668,7 @@ do
                         tusks[n].CFrame=cf*CFrame.new(side*0.55,1.48,-0.96)*CFrame.Angles(0,0,side*0.15)
                         local arm=cf*CFrame.new(side*1.7,0.65,0)*CFrame.Angles(n==2 and -strike*(orcAttack=="crush" and 1.9 or 1.1) or -0.22,0,side*0.16)
                         shoulders[n].CFrame=arm*CFrame.new(0,0.1,0)
+                        shoulderSpikes[n].CFrame=arm*CFrame.new(0,0.65,0)*CFrame.Angles(0,0,side*0.25)
                         arms[n].CFrame=arm*CFrame.new(0,-0.63,0)
                         forearms[n].CFrame=arm*CFrame.new(0,-1.45,-0.1)
                         bracers[n].CFrame=arm*CFrame.new(0,-1.43,-0.1)*CFrame.Angles(0,0,math.pi/2)
@@ -1664,6 +1683,7 @@ do
                             axeHead.CFrame=weapon*CFrame.new(-0.65,-2.05,0)*CFrame.Angles(0,math.pi/2,0)
                             axeEdge.CFrame=weapon*CFrame.new(-1.18,-2.05,0)*CFrame.Angles(0,math.pi/2,0)
                             axeBack.CFrame=weapon*CFrame.new(0.52,-2.05,0)*CFrame.Angles(0,-math.pi/2,0)
+                            axeRune.CFrame=weapon*CFrame.new(-0.54,-2.05,-0.27)
                         end
                     end
                     if orcEnraged then
@@ -2095,6 +2115,7 @@ do
             end
             healthUI()
             local alive = true
+            local lastHitBy: {[Player]: number} = {}
             forestTargets[body] = {inside = inside, hit = function(player: Player)
                 local d = profiles[player]
                 if not alive or not d then return end
@@ -2111,7 +2132,13 @@ do
                         skeletonEffects("block",skeletonPosition+Vector3.new(0,3,0)-skeletonFacing*0.8,skeletonFacing)
                     end
                 end
+                local nowHit=os.clock()
+                local previous=lastHitBy[player] or -100
+                local combo=nowHit-previous<1.15
+                lastHitBy[player]=nowHit
+                if combo then damage+=5 end
                 hp = math.max(0,hp-damage)
+                updateRemote:FireClient(player,"ForestHit",{Damage=damage,Combo=combo,Enemy=spec.Name,Defeated=hp==0})
                 if spec.Name=="Orc" and not orcEnraged and hp>0 and hp<=spec.Health*0.3 then
                     orcEnraged=true
                     orcEffects(body.Position+Vector3.new(0,2,0),true)
