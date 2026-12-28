@@ -1480,11 +1480,21 @@ do
                 clubHead.Material = Enum.Material.Wood
                 render = function(position,facing,now,moving,chasing,nextAttack)
                     local stride = moving and math.sin(now*(chasing and 13 or 7)+index)*0.65 or 0
-                    local swing = math.max(0,1-math.abs((nextAttack-now)-1.8)*5)
+                    local elapsed = 2-(nextAttack-now)
+                    local function ease(t) t=math.clamp(t,0,1); return t*t*(3-2*t) end
+                    local swing = 0
+                    if elapsed >= 0 and elapsed < 0.42 then
+                        swing = -1.65*ease(elapsed/0.42)
+                    elseif elapsed >= 0.42 and elapsed < 0.62 then
+                        swing = -1.65+2.85*ease((elapsed-0.42)/0.20)
+                    elseif elapsed >= 0.62 and elapsed < 1.15 then
+                        swing = 1.2*(1-ease((elapsed-0.62)/0.53))
+                    end
+                    local lean = swing*0.14
                     local p = Vector3.new(position.X,2.65+math.abs(stride)*0.13,position.Z)
                     body.Size = Vector3.new(2.8,4.6,2)
                     body.CFrame = CFrame.lookAt(p,p+facing)
-                    local cf = body.CFrame
+                    local cf = body.CFrame*CFrame.Angles(lean,-swing*0.17,0)
                     torso.CFrame = cf*CFrame.new(0,0.15,0)
                     hips.CFrame = cf*CFrame.new(0,-0.75,0)
                     belt.CFrame = cf*CFrame.new(0,-0.55,0)
@@ -1499,7 +1509,7 @@ do
                         brows[i].CFrame = cf*CFrame.new(side*0.36,1.73,-0.73)*CFrame.Angles(0,0,side*0.35)
                         ears[i].CFrame = cf*CFrame.new(side*0.93,1.66,-0.03)*CFrame.Angles(0,0,side*0.45)
                         teeth[i].CFrame = cf*CFrame.new(side*0.25,1.08,-0.86)*CFrame.Angles(0,0,-side*0.12)
-                        local arm = cf*CFrame.new(side*1.02,0.75,0)*CFrame.Angles(side*stride-(i==2 and swing*1.8 or 0),0,side*0.15)
+                        local arm = cf*CFrame.new(side*1.02,0.75,0)*CFrame.Angles(side*stride-(i==2 and swing or swing*0.18),0,side*0.15)
                         arms[i].CFrame = arm*CFrame.new(0,-0.55,0)
                         hands[i].CFrame = arm*CFrame.new(0,-1.22,0)
                         pads[i].CFrame = arm
@@ -1619,10 +1629,12 @@ do
                 local goal = home
                 local nextWander = 0
                 local nextAttack = 0
+                local impactAt = 0
+                local impactVictim: Humanoid? = nil
                 local chasing = false
                 local facing = Vector3.new(0,0,1)
                 while alive and body.Parent do
-                    local dt = task.wait(0.1)
+                    local dt = task.wait(spec.Name == "Goblin" and 1/30 or 0.1)
                     if not alive or not body.Parent then break end
                     local now = os.clock()
                     local target: BasePart? = nil
@@ -1644,7 +1656,12 @@ do
                             goal = position
                             if victim and now >= nextAttack then
                                 nextAttack = now+2
-                                victim:TakeDamage(spec.Damage)
+                                if spec.Name == "Goblin" then
+                                    impactAt = now+0.62
+                                    impactVictim = victim
+                                else
+                                    victim:TakeDamage(spec.Damage)
+                                end
                             end
                         end
                     elseif chasing then
@@ -1658,6 +1675,20 @@ do
                         local distance = rng:NextNumber(0,0.7)
                         goal = home+Vector3.new(math.cos(a)*distance,0,math.sin(a)*distance)
                         nextWander = now+4
+                    end
+                    if impactVictim and now >= impactAt then
+                        local root = impactVictim.Parent and impactVictim.Parent:FindFirstChild("HumanoidRootPart")
+                        if root and root:IsA("BasePart") and impactVictim.Health > 0 and inside(root.Position) and (root.Position-position).Magnitude <= 5 then
+                            impactVictim:TakeDamage(spec.Damage)
+                        end
+                        impactVictim = nil
+                    end
+                    if spec.Name == "Goblin" and now < nextAttack-0.85 then
+                        if target then
+                            local aim = Vector3.new(target.Position.X,position.Y,target.Position.Z)-position
+                            if aim.Magnitude > 0.05 then facing = aim.Unit end
+                        end
+                        goal = position
                     end
                     local delta = goal-position
                     if delta.Magnitude > 0.05 then
