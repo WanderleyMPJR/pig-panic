@@ -1673,11 +1673,11 @@ do
         end
         for i=1,count do spawnOne(i) end
     end
-    spawnTerritory(FOREST+Vector3.new(-39,1.7,-33),10,5,{
+    spawnTerritory(FOREST+Vector3.new(-39,1.7,-74),19,5,{
         Name="Slime", Color=Color3.fromRGB(91,230,85), Health=100,
         Damage=5, XP=15, Coins=10, Respawn=10,
     })
-    spawnTerritory(FOREST+Vector3.new(39,1.7,-33),10,5,{
+    spawnTerritory(FOREST+Vector3.new(39,1.7,-74),19,5,{
         Name="Goblin", Level=5, Color=Color3.fromRGB(100,154,62), Health=200,
         Damage=12, XP=35, Coins=25, Respawn=15, Speed=8,
     })
