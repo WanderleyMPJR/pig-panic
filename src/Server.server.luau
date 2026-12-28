@@ -1548,126 +1548,125 @@ do
                     end
                 end
             elseif spec.Name == "Shadow Wolf" then
-                local fur = Color3.fromRGB(25,23,33)
-                local mane = Color3.fromRGB(24,23,33)
-                local grey = Color3.fromRGB(66,60,77)
-                local function piece(name,size,color,shape)
-                    local p=detail(name,shape or Enum.PartType.Block,color,0)
-                    p.Size=size
-                    if not shape then
-                        local mesh=Instance.new("SpecialMesh")
-                        mesh.MeshType=Enum.MeshType.Sphere
-                        mesh.Parent=p
+                -- Closed faceted anatomical surfaces, built from cross sections.
+                -- Each triangle is represented by two thin right wedges; no sphere meshes.
+                local dark=Color3.fromRGB(35,33,43)
+                local grey=Color3.fromRGB(66,62,75)
+                local groups={}
+                local function triangle(group,a,b,c,color)
+                    local ab,ac,bc=b-a,c-a,c-b
+                    if ab:Dot(ab)>ac:Dot(ac) and ab:Dot(ab)>bc:Dot(bc) then c,a=a,c
+                    elseif ac:Dot(ac)>bc:Dot(bc) then a,b=b,a end
+                    ab,ac,bc=b-a,c-a,c-b
+                    local normal=ac:Cross(ab)
+                    if normal.Magnitude<0.0001 or bc.Magnitude<0.0001 then return end
+                    local right=normal.Unit
+                    local back=bc.Unit
+                    local up=bc:Cross(right).Unit
+                    local h=math.abs(ab:Dot(up))
+                    local function wedge(length,center,x,y,z)
+                        if length<0.005 or h<0.005 then return end
+                        local w=Instance.new("WedgePart")
+                        w.Name="WolfFacet"; w.Size=Vector3.new(0.025,h,length)
+                        w.Color=color; w.Material=Enum.Material.SmoothPlastic
+                        w.Anchored=true; w.CanCollide=false; w.CanTouch=false; w.CanQuery=false
+                        w.Parent=body
+                        table.insert(group,{w,CFrame.fromMatrix(center,x,y,z)})
                     end
-                    return p
+                    wedge(math.abs(ab:Dot(back)),(a+b)/2,right,up,back)
+                    wedge(math.abs(ac:Dot(back)),(a+c)/2,-right,up,-back)
                 end
-                local function spike(name,size,color)
-                    local p=Instance.new("WedgePart")
-                    p.Name=name; p.Size=size; p.Color=color; p.Material=Enum.Material.SmoothPlastic
-                    p.Anchored=true; p.CanCollide=false; p.CanTouch=false; p.CanQuery=false; p.Parent=body
-                    return p
+                local function surface(name,rings,color)
+                    local group={}; groups[name]=group
+                    local vertices={}
+                    for k,r in ipairs(rings) do
+                        local ring={}
+                        for n=0,7 do
+                            local angle=n*math.pi/4
+                            ring[n+1]=Vector3.new(math.cos(angle)*r[3],r[2]+math.sin(angle)*r[4],r[1])*1.5
+                        end
+                        vertices[k]=ring
+                    end
+                    for k=1,#vertices-1 do
+                        for n=1,8 do
+                            local m=n%8+1
+                            local a,b,c,d=vertices[k][n],vertices[k][m],vertices[k+1][m],vertices[k+1][n]
+                            local shade=color:Lerp(grey,(n==2 or n==3) and 0.24 or 0.05)
+                            triangle(group,a,b,c,shade); triangle(group,a,c,d,shade)
+                        end
+                    end
+                    for _,k in ipairs({1,#vertices}) do
+                        local r=rings[k]
+                        local center=Vector3.new(0,r[2],r[1])*1.5
+                        for n=1,8 do triangle(group,center,vertices[k][n],vertices[k][n%8+1],color) end
+                    end
                 end
-                local torso=piece("Torso",Vector3.new(1.65,1.65,3.1),fur)
-                local chest=piece("Peito",Vector3.new(1.85,2.05,1.75),mane)
-                local rump=piece("Quadril",Vector3.new(1.4,1.5,1.45),fur)
-                local neck=piece("Pescoco",Vector3.new(1.4,1.65,1.7),mane)
-                local head=piece("Cabeca",Vector3.new(1.4,1.35,1.65),grey)
-                local muzzle=piece("Focinho",Vector3.new(0.95,0.65,1.45),fur)
-                local jaw=piece("Mandibula",Vector3.new(0.82,0.32,1.2),grey)
-                local nose=piece("Nariz",Vector3.new(0.65,0.35,0.32),mane)
-                local tail=piece("Cauda",Vector3.new(0.65,0.65,2.1),fur)
-                local ears,eyes,fangs,ruff,upper,lower,paws,claws={},{},{},{},{},{},{},{}
-                for i=1,2 do
-                    ears[i]=spike("Orelha",Vector3.new(0.48,0.85,0.55),mane)
-                    eyes[i]=piece("Olho",Vector3.new(0.31,0.18,0.16),Color3.fromRGB(191,83,255))
-                    eyes[i].Material=Enum.Material.Neon
-                    fangs[i]=spike("Presa",Vector3.new(0.15,0.36,0.2),Color3.fromRGB(229,225,211))
+                local function pose(name,cf)
+                    for _,item in ipairs(groups[name]) do item[1].CFrame=cf*item[2] end
                 end
-                for i=1,6 do ruff[i]=spike("Pelagem",Vector3.new(0.45,0.7,0.85),mane) end
-                for i=1,4 do
-                    upper[i]=piece("Coxa",Vector3.new(0.55,1.05,0.65),fur)
-                    lower[i]=piece("Canela",Vector3.new(0.32,0.95,0.35),grey)
-                    paws[i]=piece("Pata",Vector3.new(0.53,0.32,0.72),mane)
-                    claws[i]=piece("Garras",Vector3.new(0.38,0.13,0.27),Color3.fromRGB(161,153,175))
+                -- Forward is negative Z: shoulders high, abdomen tucked, narrow hips.
+                surface("trunk",{{-1.75,0.18,0.43,0.52},{-1.15,0.05,0.79,0.96},{-0.35,0.02,0.65,0.72},{0.55,0.19,0.43,0.45},{1.22,0.04,0.61,0.65},{1.65,0.05,0.29,0.35}},dark)
+                surface("neck",{{-1.15,0.62,0.38,0.43},{-0.6,0.4,0.53,0.62},{0,0.05,0.71,0.8}},dark)
+                -- Long tapered canine muzzle is continuous with the skull, not a separate snout.
+                surface("head",{{-1.52,-0.15,0.17,0.15},{-1.12,-0.08,0.25,0.22},{-0.63,0.02,0.34,0.33},{-0.18,0.17,0.51,0.49},{0.36,0.12,0.47,0.42},{0.61,0.02,0.28,0.29}},grey)
+                surface("jaw",{{-1.43,-0.04,0.14,0.07},{-0.85,-0.07,0.24,0.12},{-0.18,0,0.35,0.17}},dark)
+                surface("tail",{{0,0,0.27,0.29},{0.65,-0.24,0.31,0.33},{1.3,-0.62,0.24,0.25},{1.95,-0.95,0.035,0.04}},dark)
+                local eyes,ears={},{}
+                for n=1,2 do
+                    local side=n==1 and -1 or 1
+                    local ear={}; groups["ear"..n]=ear
+                    local a=Vector3.new(side*0.18,0.43,0.12)*1.5
+                    local b=Vector3.new(side*0.51,0.39,0.05)*1.5
+                    local c=Vector3.new(side*0.39,1.04,0.24)*1.5
+                    local d=Vector3.new(side*0.34,0.4,0.39)*1.5
+                    triangle(ear,a,b,c,grey); triangle(ear,b,d,c,dark); triangle(ear,d,a,c,dark); triangle(ear,a,d,b,dark)
+                    eyes[n]=detail("Olho",Enum.PartType.Block,Color3.fromRGB(187,76,255),0)
+                    eyes[n].Size=Vector3.new(0.075,0.13,0.28)
+                    eyes[n].Material=Enum.Material.Neon
                 end
-                local tufts={}
-                for i=1,24 do
-                    local shade=i%3==0 and grey or (i%3==1 and fur or mane)
-                    tufts[i]=spike("Mecha de pelo",Vector3.new(0.38,0.68,1.05),shade)
+                local nose=detail("Nariz canino",Enum.PartType.Block,Color3.fromRGB(12,11,17),0)
+                nose.Size=Vector3.new(0.48,0.29,0.19)
+                for n=1,4 do
+                    local front=n<=2
+                    surface("upper"..n,{{-0.32,0,0.25,0.28},{0.15,0,0.28,0.29}},dark)
+                    -- Vertical limb geometry is oriented by the joint frames below.
+                    surface("shin"..n,{{-0.42,0,0.13,0.15},{0.42,0,0.17,0.17}},grey)
+                    surface("paw"..n,{{-0.29,0,0.19,0.13},{0.17,0,0.16,0.12}},dark)
                 end
-                local ribs={}
-                for i=1,6 do ribs[i]=spike("Flanco angular",Vector3.new(0.55,1.1,1.05),fur) end
-                local tailFur={}
-                for i=1,5 do tailFur[i]=spike("Pelo da cauda",Vector3.new(0.48,0.55,0.85),mane) end
                 local aura=Instance.new("ParticleEmitter")
-                aura.Color=ColorSequence.new(Color3.fromRGB(130,48,210),Color3.fromRGB(47,24,79))
-                aura.Rate=9; aura.Lifetime=NumberRange.new(0.5,1); aura.Speed=NumberRange.new(0.3,0.8)
-                aura.Size=NumberSequence.new(0.35,0); aura.Transparency=NumberSequence.new(0.45,1)
-                aura.LightEmission=0.35; aura.Parent=torso
-                local scale=1.5
-                for _,part in ipairs(body:GetChildren()) do
-                    if part:IsA("BasePart") then part.Size*=scale end
-                end
+                aura.Color=ColorSequence.new(Color3.fromRGB(104,48,170),Color3.fromRGB(35,22,57))
+                aura.Rate=5; aura.Lifetime=NumberRange.new(0.5,1); aura.Speed=NumberRange.new(0.3,0.8)
+                aura.Size=NumberSequence.new(0.3,0); aura.Transparency=NumberSequence.new(0.55,1)
+                aura.Parent=body
                 render=function(position,facing,now,moving,chasing,nextAttack)
                     local t=2-(nextAttack-now)
                     local prep=t>=0 and t<0.35 and math.sin(t/0.35*math.pi/2) or 0
                     local leap=t>=0.35 and t<0.85 and math.sin((t-0.35)/0.5*math.pi) or 0
-                    local bite=t>=0.35 and t<0.85 and math.sin((t-0.35)/0.5*math.pi) or 0
-                    local breath=math.sin(now*2+index)*0.05
-                    local p=Vector3.new(position.X,0.35+1.6*1.5+breath-prep*0.25+leap*0.85,position.Z)
+                    local p=Vector3.new(position.X,2.95+math.sin(now*2+index)*0.04-prep*0.25+leap*0.85,position.Z)
                     body.Size=Vector3.new(3,4.5,6.9)
                     body.CFrame=CFrame.lookAt(p,p+facing)
                     local cf=body.CFrame*CFrame.Angles(-prep*0.13+leap*0.12,0,0)
-                    torso.CFrame=cf
-                    chest.CFrame=cf*CFrame.new(0,0.12,-0.95)
-                    rump.CFrame=cf*CFrame.new(0,-0.05,1.1)
-                    neck.CFrame=cf*CFrame.new(0,0.48,-1.45)*CFrame.Angles(-0.4,0,0)
-                    local face=cf*CFrame.new(0,0.65,-2.05)*CFrame.Angles(bite*0.18,0,0)
-                    head.CFrame=face
-                    muzzle.CFrame=face*CFrame.new(0,-0.25,-0.83)
-                    jaw.CFrame=face*CFrame.new(0,-0.48-bite*0.2,-0.75)*CFrame.Angles(-bite*0.35,0,0)
-                    nose.CFrame=face*CFrame.new(0,-0.13,-1.5)
-                    tail.CFrame=cf*CFrame.new(0,0.05,2.15)*CFrame.Angles(-0.35,math.sin(now*4)*0.28,0)
-                    for i=1,24 do
-                        local row=math.floor((i-1)/6)
-                        local col=(i-1)%6
-                        local angle=(col-2.5)*0.48
-                        tufts[i].CFrame=cf*CFrame.new(math.sin(angle)*0.82,math.cos(angle)*0.9,-1.45+row*0.8)*CFrame.Angles(-0.5,0,-angle)
+                    pose("trunk",cf)
+                    pose("neck",cf*CFrame.new(0,0.25,-1.8))
+                    local face=cf*CFrame.new(0,1.12,-3.25)
+                    pose("head",face); pose("jaw",face*CFrame.new(0,-0.49,0)*CFrame.Angles(-leap*0.28,0,0))
+                    nose.CFrame=face*CFrame.new(0,-0.22,-2.28)
+                    for n=1,2 do
+                        local side=n==1 and -1 or 1
+                        pose("ear"..n,face)
+                        eyes[n].CFrame=face*CFrame.new(side*0.65,0.25,-0.54)*CFrame.Angles(0,side*0.45,side*0.12)
                     end
-                    for i=1,6 do
-                        local side=i%2==0 and 1 or -1
-                        ribs[i].CFrame=cf*CFrame.new(side*0.68,-0.1,-0.9+math.floor((i-1)/2)*0.8)*CFrame.Angles(0,side*0.35,side*0.45)
-                    end
-                    for i=1,5 do
-                        tailFur[i].CFrame=tail.CFrame*CFrame.new((i%2==0 and 1 or -1)*0.22,0.12,-0.65+i*0.29)*CFrame.Angles(-0.5,0,0)
-                    end
-                    for i=1,2 do
-                        local side=i==1 and -1 or 1
-                        ears[i].CFrame=face*CFrame.new(side*0.48,0.76,0.15)*CFrame.Angles(0,math.pi,side*0.2)
-                        eyes[i].CFrame=face*CFrame.new(side*0.48,0.13,-0.68)*CFrame.Angles(0,-side*0.4,0)
-                        fangs[i].CFrame=face*CFrame.new(side*0.32,-0.5,-1.1)*CFrame.Angles(0,0,math.pi)
-                    end
-                    for i=1,6 do
-                        local side=i%2==0 and 1 or -1
-                        ruff[i].CFrame=cf*CFrame.new(side*0.68,0.48-math.floor((i-1)/2)*0.32,-1.25)*CFrame.Angles(0,side*0.8,side*0.45)
-                    end
-                    for i=1,4 do
-                        local side=i%2==0 and 1 or -1
-                        local front=i<=2
-                        local phase=(i==1 or i==4) and 0 or math.pi
-                        local stride=moving and math.sin(now*(chasing and 15 or 8)+phase)*0.62 or 0
-                        local leg=cf*CFrame.new(side*0.59,-0.42,front and -1 or 1.08)*CFrame.Angles(stride+leap*(front and -0.65 or 0.55),0,0)
-                        upper[i].CFrame=leg*CFrame.new(0,-0.38,0)
-                        local shin=leg*CFrame.new(0,-0.75,0)*CFrame.Angles(-0.2-math.max(0,stride)*0.5,0,0)
-                        lower[i].CFrame=shin*CFrame.new(0,-0.35,0)
-                        paws[i].CFrame=shin*CFrame.new(0,-0.73,-0.12)
-                        claws[i].CFrame=paws[i].CFrame*CFrame.new(0,-0.04,-0.32)
-                    end
-                    for _,part in ipairs(body:GetChildren()) do
-                        if part:IsA("BasePart") then
-                            local rel=body.CFrame:ToObjectSpace(part.CFrame)
-                            part.CFrame=body.CFrame*CFrame.new(rel.Position*scale)*rel.Rotation
-                        end
+                    pose("tail",cf*CFrame.new(0,0.35,2.35)*CFrame.Angles(0,math.sin(now*3)*0.18,0))
+                    for n=1,4 do
+                        local side=n%2==0 and 1 or -1
+                        local front=n<=2
+                        local phase=(n==1 or n==4) and 0 or math.pi
+                        local stride=moving and math.sin(now*(chasing and 15 or 8)+phase)*0.45 or 0
+                        local hip=cf*CFrame.new(side*0.78,-0.65,front and -1.65 or 1.72)*CFrame.Angles(stride+leap*(front and -0.5 or 0.5),0,0)
+                        pose("upper"..n,hip*CFrame.new(0,-0.46,front and 0.08 or -0.22)*CFrame.Angles(math.pi/2+(front and -0.12 or 0.45),0,0))
+                        local knee=hip*CFrame.new(0,-0.91,front and 0.13 or -0.35)*CFrame.Angles(front and -0.08 or -0.55,0,0)
+                        pose("shin"..n,knee*CFrame.new(0,-0.63,0)*CFrame.Angles(math.pi/2,0,0))
+                        pose("paw"..n,knee*CFrame.new(0,-1.23,-0.13))
                     end
                 end
             else
