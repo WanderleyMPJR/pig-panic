@@ -1442,6 +1442,78 @@ do
                 p.Parent = body
                 return p
             end
+            local render: (Vector3,Vector3,number,boolean,boolean,number)->()
+            if spec.Name == "Goblin" then
+                local skin = Color3.fromRGB(100,154,62)
+                local leather = Color3.fromRGB(91,55,33)
+                local dark = Color3.fromRGB(49,35,24)
+                local bone = Color3.fromRGB(242,225,173)
+                local function piece(name,shape,size,color)
+                    local p = detail(name,shape,color,0)
+                    p.Size = size
+                    return p
+                end
+                local ball, block, cylinder = Enum.PartType.Ball, Enum.PartType.Block, Enum.PartType.Cylinder
+                local torso = piece("Tunica de couro",ball,Vector3.new(1.75,1.85,1.15),leather)
+                local hips = piece("Quadril",ball,Vector3.new(1.35,0.75,1),dark)
+                local belt = piece("Cinto",block,Vector3.new(1.45,0.22,1.05),dark)
+                local buckle = piece("Fivela",block,Vector3.new(0.28,0.25,0.1),Color3.fromRGB(190,145,70))
+                local head = piece("Cabeca",ball,Vector3.new(1.65,1.4,1.35),skin)
+                local jaw = piece("Mandibula",ball,Vector3.new(1.18,0.65,0.95),skin)
+                local nose = piece("Nariz",ball,Vector3.new(0.42,0.36,0.55),skin)
+                local mouth = piece("Boca",ball,Vector3.new(0.78,0.17,0.13),dark)
+                local eyes, brows, ears, teeth, arms, hands, legs, boots, pads = {},{},{},{},{},{},{},{},{}
+                for i=1,2 do
+                    eyes[i] = piece("Olho ambar",ball,Vector3.new(0.35,0.19,0.12),Color3.fromRGB(240,181,53))
+                    brows[i] = piece("Sobrancelha",ball,Vector3.new(0.48,0.16,0.17),Color3.fromRGB(54,88,35))
+                    ears[i] = piece("Orelha pontuda",ball,Vector3.new(1.15,0.35,0.28),skin)
+                    teeth[i] = piece("Presa",ball,Vector3.new(0.14,0.34,0.15),bone)
+                    arms[i] = piece("Braco",ball,Vector3.new(0.62,1.55,0.62),skin)
+                    hands[i] = piece("Mao",ball,Vector3.new(0.58,0.65,0.58),skin)
+                    legs[i] = piece("Perna",ball,Vector3.new(0.65,1.35,0.7),skin)
+                    boots[i] = piece("Bota",ball,Vector3.new(0.73,0.55,1.02),dark)
+                    pads[i] = piece("Ombreira",ball,Vector3.new(0.85,0.55,0.85),leather)
+                end
+                local club = piece("Cabo do porrete",cylinder,Vector3.new(1.9,0.29,0.29),dark)
+                club.Material = Enum.Material.Wood
+                local clubHead = piece("Porrete",ball,Vector3.new(0.78,1.12,0.78),leather)
+                clubHead.Material = Enum.Material.Wood
+                render = function(position,facing,now,moving,chasing,nextAttack)
+                    local stride = moving and math.sin(now*(chasing and 13 or 7)+index)*0.65 or 0
+                    local swing = math.max(0,1-math.abs((nextAttack-now)-1.8)*5)
+                    local p = Vector3.new(position.X,2.65+math.abs(stride)*0.13,position.Z)
+                    body.Size = Vector3.new(2.8,4.6,2)
+                    body.CFrame = CFrame.lookAt(p,p+facing)
+                    local cf = body.CFrame
+                    torso.CFrame = cf*CFrame.new(0,0.15,0)
+                    hips.CFrame = cf*CFrame.new(0,-0.75,0)
+                    belt.CFrame = cf*CFrame.new(0,-0.55,0)
+                    buckle.CFrame = cf*CFrame.new(0,-0.55,-0.55)
+                    head.CFrame = cf*CFrame.new(0,1.45,-0.12)
+                    jaw.CFrame = cf*CFrame.new(0,1.04,-0.35)
+                    nose.CFrame = cf*CFrame.new(0,1.39,-0.79)
+                    mouth.CFrame = cf*CFrame.new(0,1.03,-0.82)
+                    for i=1,2 do
+                        local side = i==1 and -1 or 1
+                        eyes[i].CFrame = cf*CFrame.new(side*0.36,1.57,-0.73)
+                        brows[i].CFrame = cf*CFrame.new(side*0.36,1.73,-0.73)*CFrame.Angles(0,0,side*0.35)
+                        ears[i].CFrame = cf*CFrame.new(side*0.93,1.66,-0.03)*CFrame.Angles(0,0,side*0.45)
+                        teeth[i].CFrame = cf*CFrame.new(side*0.25,1.08,-0.86)*CFrame.Angles(0,0,-side*0.12)
+                        local arm = cf*CFrame.new(side*1.02,0.75,0)*CFrame.Angles(side*stride-(i==2 and swing*1.8 or 0),0,side*0.15)
+                        arms[i].CFrame = arm*CFrame.new(0,-0.55,0)
+                        hands[i].CFrame = arm*CFrame.new(0,-1.22,0)
+                        pads[i].CFrame = arm
+                        local leg = cf*CFrame.new(side*0.43,-0.85,0)*CFrame.Angles(-side*stride,0,0)
+                        legs[i].CFrame = leg*CFrame.new(0,-0.62,0)
+                        boots[i].CFrame = leg*CFrame.new(0,-1.2,-0.15)
+                        if i==2 then
+                            local grip = hands[i].CFrame*CFrame.Angles(-0.65,0,0)
+                            club.CFrame = grip*CFrame.new(0,0,-0.7)*CFrame.Angles(0,math.pi/2,0)
+                            clubHead.CFrame = grip*CFrame.new(0,0,-1.65)*CFrame.Angles(math.pi/2,0,0)
+                        end
+                    end
+                end
+            else
             -- Overlapping thin elliptical cross-sections create a flat-bottomed,
             -- tapering organic dome rather than a flattened ball.
             local layers = {}
@@ -1477,6 +1549,26 @@ do
             mark(0.25,0.22,0.035,0.065,Color3.fromRGB(224,255,215),0)
             mark(0.68,0.22,0.035,0.065,Color3.fromRGB(224,255,215),0)
             local shine = detail("Reflexo",Enum.PartType.Ball,Color3.fromRGB(222,255,198),0.38)
+                render = function(position,facing,now,moving,chasing,nextAttack)
+                    local pulse = math.sin(now*7 + index)
+                    local height = 2.35 + pulse*0.38
+                    body.Size = Vector3.new(4.2-pulse*0.35,height,3.8-pulse*0.3)
+                    local p = Vector3.new(position.X,0.35+height/2+math.max(0,pulse)*0.28,position.Z)
+                    body.CFrame = CFrame.lookAt(p,p+facing)
+                    for j, layer in ipairs(layers) do
+                        local t = (j-0.5)/rings
+                        local width = math.max(0.07, (1-t^2)^0.68 * (1+0.09*math.sin(t*math.pi*2)))
+                        local wobble = 0.12*math.sin(t*4+now*3+index)*t
+                        layer.Size = Vector3.new(height/rings*1.08,body.Size.X*width,body.Size.Z*width)
+                        layer.CFrame = body.CFrame*CFrame.new(wobble,(t-0.5)*height,0)*CFrame.Angles(0,0,math.pi/2)
+                    end
+                    face.Size = Vector3.new(body.Size.X*0.67,height*0.62,0.03)
+                    face.CFrame = body.CFrame*CFrame.new(0,-height*0.14,-body.Size.Z*0.49)
+                    shine.Size = Vector3.new(0.75,0.12,0.42)
+                    shine.CFrame = body.CFrame*CFrame.new(-0.58,height*0.34,-body.Size.Z*0.25)*CFrame.Angles(0,0,-0.25)
+                end
+            end
+            render(home,Vector3.new(0,0,1),os.clock(),false,false,0)
             local hp = spec.Health
             local gui = Instance.new("BillboardGui")
             gui.Size = UDim2.fromOffset(110, 38)
@@ -1501,7 +1593,7 @@ do
             fill.BorderSizePixel = 0
             fill.Parent = bar
             local function healthUI()
-                label.Text = spec.Name .. " Lv.1 | " .. hp .. "/" .. spec.Health
+                label.Text = spec.Name .. " Lv." .. tostring(spec.Level or 1) .. " | " .. hp .. "/" .. spec.Health
                 fill.Size = UDim2.fromScale(hp/spec.Health, 1)
             end
             healthUI()
@@ -1518,7 +1610,7 @@ do
                     d.Coins += spec.Coins
                     gainXP(getMini(player),spec.XP)
                     refreshLabels(player)
-                    push(player,"Slime derrotado! +10 moedas, +15 XP")
+                    push(player,spec.Name .. " derrotado! +" .. spec.Coins .. " moedas, +" .. spec.XP .. " XP")
                     task.delay(spec.Respawn,function() if folder.Parent then spawnOne(index) end end)
                 end
             end}
@@ -1570,26 +1662,12 @@ do
                     local delta = goal-position
                     if delta.Magnitude > 0.05 then
                         facing = delta.Unit
-                        position += delta.Unit*math.min(delta.Magnitude,dt*5)
+                        position += delta.Unit*math.min(delta.Magnitude,dt*(spec.Speed and (chasing and spec.Speed or 3) or 5))
                     end
                     local offset = position-center
                     if offset.Magnitude > radius then position = center+offset.Unit*radius end
-                    local pulse = math.sin(now*7 + index)
-                    local height = 2.35 + pulse*0.38
-                    body.Size = Vector3.new(4.2-pulse*0.35,height,3.8-pulse*0.3)
-                    local p = Vector3.new(position.X,0.35+height/2+math.max(0,pulse)*0.28,position.Z)
-                    body.CFrame = CFrame.lookAt(p,p+facing)
-                    for j, layer in ipairs(layers) do
-                        local t = (j-0.5)/rings
-                        local width = math.max(0.07, (1-t^2)^0.68 * (1+0.09*math.sin(t*math.pi*2)))
-                        local wobble = 0.12*math.sin(t*4+now*3+index)*t
-                        layer.Size = Vector3.new(height/rings*1.08,body.Size.X*width,body.Size.Z*width)
-                        layer.CFrame = body.CFrame*CFrame.new(wobble,(t-0.5)*height,0)*CFrame.Angles(0,0,math.pi/2)
-                    end
-                    face.Size = Vector3.new(body.Size.X*0.67,height*0.62,0.03)
-                    face.CFrame = body.CFrame*CFrame.new(0,-height*0.14,-body.Size.Z*0.49)
-                    shine.Size = Vector3.new(0.75,0.12,0.42)
-                    shine.CFrame = body.CFrame*CFrame.new(-0.58,height*0.34,-body.Size.Z*0.25)*CFrame.Angles(0,0,-0.25)
+                    render(position,facing,now,delta.Magnitude > 0.05,chasing,nextAttack)
+
                 end
             end)
         end
@@ -1599,8 +1677,12 @@ do
         Name="Slime", Color=Color3.fromRGB(91,230,85), Health=100,
         Damage=5, XP=15, Coins=10, Respawn=10,
     })
+    spawnTerritory(FOREST+Vector3.new(39,1.7,-33),10,5,{
+        Name="Goblin", Level=5, Color=Color3.fromRGB(100,154,62), Health=200,
+        Damage=12, XP=35, Coins=25, Respawn=15, Speed=8,
+    })
 end
--- Other five clearings remain reserved for future NPC species.
+-- Other four clearings remain reserved for future NPC species.
 
 -- Legacy arena architecture removed.
 pavilion("Centro de clonagem", Config.LAB_POS, 30, 26, cyan)
