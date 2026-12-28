@@ -1402,7 +1402,145 @@ sign(back,"VOLTAR A CIDADE")
 prompt(back,"Voltar","Cidade principal",function(player)
     if within(player,back.Position,12) then forestTravel(player,Config.ARENA_PVE_POS+Vector3.new(0,4,-10)) end
 end)
--- Six clearings reserved for future NPCs; no combat or world progression yet.
+-- Reusable server-owned territorial NPC controller.
+do
+    local function spawnTerritory(center: Vector3, radius: number, count: number, spec: any)
+        local rng = Random.new()
+        local folder = Instance.new("Folder")
+        folder.Name = spec.Name .. " Territory"
+        folder.Parent = worldFolder
+        local function inside(pos: Vector3): boolean
+            local delta = pos - center
+            return Vector3.new(delta.X, 0, delta.Z).Magnitude <= radius and math.abs(delta.Y) < 10
+        end
+        local function spawnOne(index: number)
+            local angle = index * math.pi * 2 / count
+            local home = center + Vector3.new(math.cos(angle)*7, 0, math.sin(angle)*7)
+            local body = Instance.new("Part")
+            body.Name = spec.Name
+            body.Shape = Enum.PartType.Ball
+            body.Size = Vector3.new(3.5, 2.6, 3.5)
+            body.Color = spec.Color
+            body.Material = Enum.Material.SmoothPlastic
+            body.Transparency = 0.35
+            body.Anchored = true
+            body.CanCollide = false
+            body.Position = home
+            body.Parent = folder
+            local hp = spec.Health
+            local gui = Instance.new("BillboardGui")
+            gui.Size = UDim2.fromOffset(110, 38)
+            gui.StudsOffset = Vector3.new(0, 2.5, 0)
+            gui.MaxDistance = 45
+            gui.AlwaysOnTop = true
+            gui.Parent = body
+            local label = Instance.new("TextLabel")
+            label.Size = UDim2.fromScale(1, 0.65)
+            label.BackgroundTransparency = 1
+            label.TextColor3 = Color3.new(1,1,1)
+            label.TextStrokeTransparency = 0.3
+            label.TextScaled = true
+            label.Parent = gui
+            local bar = Instance.new("Frame")
+            bar.Position = UDim2.fromScale(0, 0.7)
+            bar.Size = UDim2.fromScale(1, 0.2)
+            bar.BackgroundColor3 = Color3.fromRGB(65,30,30)
+            bar.Parent = gui
+            local fill = Instance.new("Frame")
+            fill.BackgroundColor3 = Color3.fromRGB(90,230,85)
+            fill.BorderSizePixel = 0
+            fill.Parent = bar
+            local function healthUI()
+                label.Text = spec.Name .. " Lv.1 | " .. hp .. "/" .. spec.Health
+                fill.Size = UDim2.fromScale(hp/spec.Health, 1)
+            end
+            healthUI()
+            local hit = Instance.new("ProximityPrompt")
+            hit.ActionText = "Atacar"
+            hit.ObjectText = spec.Name
+            hit.MaxActivationDistance = 6
+            hit.RequiresLineOfSight = false
+            hit.Parent = body
+            local alive = true
+            hit.Triggered:Connect(function(player)
+                local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+                local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+                local d = profiles[player]
+                if not alive or not d or not hum or hum.Health <= 0 or not root or not root:IsA("BasePart") or not inside(root.Position) or not within(player,body.Position,6) or throttled(player,"ForestAttack",0.65) then return end
+                hp = math.max(0,hp-20)
+                healthUI()
+                if hp == 0 then
+                    alive = false
+                    body:Destroy()
+                    d.Coins += spec.Coins
+                    gainXP(getMini(player),spec.XP)
+                    refreshLabels(player)
+                    push(player,"Slime derrotado! +10 moedas, +15 XP")
+                    task.delay(spec.Respawn,function() if folder.Parent then spawnOne(index) end end)
+                end
+            end)
+            task.spawn(function()
+                local position = home
+                local goal = home
+                local nextWander = 0
+                local nextAttack = 0
+                local chasing = false
+                while alive and body.Parent do
+                    local dt = task.wait(0.1)
+                    if not alive or not body.Parent then break end
+                    local now = os.clock()
+                    local target: BasePart? = nil
+                    local victim: Humanoid? = nil
+                    local nearest = 15
+                    for _, player in ipairs(Players:GetPlayers()) do
+                        local char = player.Character
+                        local root = char and char:FindFirstChild("HumanoidRootPart")
+                        local hum = char and char:FindFirstChildOfClass("Humanoid")
+                        if root and root:IsA("BasePart") and hum and hum.Health > 0 and inside(root.Position) then
+                            local distance = (root.Position-position).Magnitude
+                            if distance < nearest then nearest = distance; target = root; victim = hum end
+                        end
+                    end
+                    if target then
+                        chasing = true
+                        goal = Vector3.new(target.Position.X,center.Y,target.Position.Z)
+                        if nearest <= 4 then
+                            goal = position
+                            if victim and now >= nextAttack then
+                                nextAttack = now+2
+                                victim:TakeDamage(spec.Damage)
+                            end
+                        end
+                    elseif chasing then
+                        chasing = false
+                        goal = home
+                        hp = spec.Health
+                        healthUI()
+                        nextWander = now+4
+                    elseif now >= nextWander then
+                        local a = rng:NextNumber(0,math.pi*2)
+                        local distance = rng:NextNumber(0,radius-2)
+                        goal = center+Vector3.new(math.cos(a)*distance,0,math.sin(a)*distance)
+                        nextWander = now+4
+                    end
+                    local delta = goal-position
+                    if delta.Magnitude > 0.05 then
+                        position += delta.Unit*math.min(delta.Magnitude,dt*5)
+                    end
+                    local offset = position-center
+                    if offset.Magnitude > radius then position = center+offset.Unit*radius end
+                    body.Position = position+Vector3.new(0,math.abs(math.sin(now*5))*0.35,0)
+                end
+            end)
+        end
+        for i=1,count do spawnOne(i) end
+    end
+    spawnTerritory(FOREST+Vector3.new(-32,1.7,-48),16,5,{
+        Name="Slime", Color=Color3.fromRGB(91,230,85), Health=100,
+        Damage=5, XP=15, Coins=10, Respawn=10,
+    })
+end
+-- Other five clearings remain reserved for future NPC species.
 
 -- Legacy arena architecture removed.
 pavilion("Centro de clonagem", Config.LAB_POS, 30, 26, cyan)
