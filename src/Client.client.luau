@@ -10,6 +10,35 @@ local remotes = ReplicatedStorage:WaitForChild("MiniMeRemotes")
 local actionRemote = remotes:WaitForChild("Action")
 local updateRemote = remotes:WaitForChild("Update")
 local UserInputService = game:GetService("UserInputService")
+local TweenService=game:GetService("TweenService")
+local attackFeedback=Instance.new("ScreenGui")
+attackFeedback.Name="ForestCombatFeedback"
+attackFeedback.ResetOnSpawn=false
+attackFeedback.IgnoreGuiInset=true
+attackFeedback.Parent=player:WaitForChild("PlayerGui")
+local hitLabel=Instance.new("TextLabel")
+hitLabel.Name="HitIndicator"
+hitLabel.AnchorPoint=Vector2.new(0.5,0.5)
+hitLabel.Position=UDim2.fromScale(0.5,0.41)
+hitLabel.Size=UDim2.fromOffset(260,70)
+hitLabel.BackgroundTransparency=1
+hitLabel.Font=Enum.Font.GothamBlack
+hitLabel.TextScaled=true
+hitLabel.TextStrokeTransparency=0.25
+hitLabel.Visible=false
+hitLabel.Parent=attackFeedback
+local hitVersion=0
+local function showHit(data)
+    hitVersion+=1
+    local version=hitVersion
+    hitLabel.Text=(data.Combo and "COMBO! " or "ACERTO! ")..tostring(data.Damage)
+    hitLabel.TextColor3=data.Defeated and Color3.fromRGB(255,218,98) or (data.Combo and Color3.fromRGB(109,233,255) or Color3.fromRGB(255,255,255))
+    hitLabel.TextTransparency=0
+    hitLabel.Position=UDim2.fromScale(0.5,0.43)
+    hitLabel.Visible=true
+    TweenService:Create(hitLabel,TweenInfo.new(0.32,Enum.EasingStyle.Back,Enum.EasingDirection.Out),{Position=UDim2.fromScale(0.5,0.36)}):Play()
+    task.delay(0.48,function() if hitVersion==version then hitLabel.Visible=false end end)
+end
 UserInputService.InputBegan:Connect(function(input, processed)
     if processed or UserInputService:GetFocusedTextBox() then return end
     if input.UserInputType == Enum.UserInputType.MouseButton1 or input.KeyCode == Enum.KeyCode.ButtonR2 then
@@ -334,6 +363,10 @@ toggle.Activated:Connect(function()
 end)
 
 updateRemote.OnClientEvent:Connect(function(action: string, state: any, notification: string?)
+    if action=="ForestHit" and typeof(state)=="table" then
+        showHit(state)
+        return
+    end
     if action == "Battle" and typeof(state) == "table" then
         battleLog.Text = (state.Victory and "VITORIA" or "DERROTA") .. " vs " .. tostring(state.Enemy) ..
             " (" .. tostring(state.Turns) .. " rodadas)\n" .. tostring(state.Recap)
