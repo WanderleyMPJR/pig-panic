@@ -1547,6 +1547,92 @@ do
                         end
                     end
                 end
+            elseif spec.Name == "Shadow Wolf" then
+                local fur = Color3.fromRGB(39,35,51)
+                local mane = Color3.fromRGB(24,23,33)
+                local grey = Color3.fromRGB(66,60,77)
+                local function piece(name,size,color,shape)
+                    local p=detail(name,shape or Enum.PartType.Ball,color,0)
+                    p.Size=size
+                    return p
+                end
+                local function spike(name,size,color)
+                    local p=Instance.new("WedgePart")
+                    p.Name=name; p.Size=size; p.Color=color; p.Material=Enum.Material.SmoothPlastic
+                    p.Anchored=true; p.CanCollide=false; p.CanTouch=false; p.CanQuery=false; p.Parent=body
+                    return p
+                end
+                local torso=piece("Torso",Vector3.new(1.65,1.65,3.1),fur)
+                local chest=piece("Peito",Vector3.new(1.85,2.05,1.75),mane)
+                local rump=piece("Quadril",Vector3.new(1.4,1.5,1.45),fur)
+                local neck=piece("Pescoco",Vector3.new(1.4,1.65,1.7),mane)
+                local head=piece("Cabeca",Vector3.new(1.4,1.35,1.65),grey)
+                local muzzle=piece("Focinho",Vector3.new(0.95,0.65,1.45),fur)
+                local jaw=piece("Mandibula",Vector3.new(0.82,0.32,1.2),grey)
+                local nose=piece("Nariz",Vector3.new(0.65,0.35,0.32),mane)
+                local tail=piece("Cauda",Vector3.new(0.65,0.65,2.1),fur)
+                local ears,eyes,fangs,ruff,upper,lower,paws,claws={},{},{},{},{},{},{},{}
+                for i=1,2 do
+                    ears[i]=spike("Orelha",Vector3.new(0.48,0.85,0.55),mane)
+                    eyes[i]=piece("Olho",Vector3.new(0.31,0.18,0.16),Color3.fromRGB(191,83,255))
+                    eyes[i].Material=Enum.Material.Neon
+                    fangs[i]=spike("Presa",Vector3.new(0.15,0.36,0.2),Color3.fromRGB(229,225,211))
+                end
+                for i=1,6 do ruff[i]=spike("Pelagem",Vector3.new(0.45,0.7,0.85),mane) end
+                for i=1,4 do
+                    upper[i]=piece("Coxa",Vector3.new(0.55,1.05,0.65),fur)
+                    lower[i]=piece("Canela",Vector3.new(0.32,0.95,0.35),grey)
+                    paws[i]=piece("Pata",Vector3.new(0.53,0.32,0.72),mane)
+                    claws[i]=piece("Garras",Vector3.new(0.38,0.13,0.27),Color3.fromRGB(161,153,175))
+                end
+                local aura=Instance.new("ParticleEmitter")
+                aura.Color=ColorSequence.new(Color3.fromRGB(130,48,210),Color3.fromRGB(47,24,79))
+                aura.Rate=5; aura.Lifetime=NumberRange.new(0.5,1); aura.Speed=NumberRange.new(0.3,0.8)
+                aura.Size=NumberSequence.new(0.35,0); aura.Transparency=NumberSequence.new(0.45,1)
+                aura.LightEmission=0.35; aura.Parent=torso
+                render=function(position,facing,now,moving,chasing,nextAttack)
+                    local t=2-(nextAttack-now)
+                    local prep=t>=0 and t<0.35 and math.sin(t/0.35*math.pi/2) or 0
+                    local leap=t>=0.35 and t<0.85 and math.sin((t-0.35)/0.5*math.pi) or 0
+                    local bite=t>=0.35 and t<0.85 and math.sin((t-0.35)/0.5*math.pi) or 0
+                    local breath=math.sin(now*2+index)*0.05
+                    local p=Vector3.new(position.X,1.95+breath-prep*0.25+leap*0.85,position.Z)
+                    body.Size=Vector3.new(2,3,4.6)
+                    body.CFrame=CFrame.lookAt(p,p+facing)
+                    local cf=body.CFrame*CFrame.Angles(-prep*0.13+leap*0.12,0,0)
+                    torso.CFrame=cf
+                    chest.CFrame=cf*CFrame.new(0,0.12,-0.95)
+                    rump.CFrame=cf*CFrame.new(0,-0.05,1.1)
+                    neck.CFrame=cf*CFrame.new(0,0.65,-1.45)*CFrame.Angles(-0.4,0,0)
+                    local face=cf*CFrame.new(0,0.95,-2.05)*CFrame.Angles(bite*0.18,0,0)
+                    head.CFrame=face
+                    muzzle.CFrame=face*CFrame.new(0,-0.25,-0.83)
+                    jaw.CFrame=face*CFrame.new(0,-0.48-bite*0.2,-0.75)*CFrame.Angles(-bite*0.35,0,0)
+                    nose.CFrame=face*CFrame.new(0,-0.13,-1.5)
+                    tail.CFrame=cf*CFrame.new(0,0.05,2.15)*CFrame.Angles(-0.35,math.sin(now*4)*0.28,0)
+                    for i=1,2 do
+                        local side=i==1 and -1 or 1
+                        ears[i].CFrame=face*CFrame.new(side*0.48,0.76,0.15)*CFrame.Angles(0,math.pi,side*0.2)
+                        eyes[i].CFrame=face*CFrame.new(side*0.48,0.13,-0.68)*CFrame.Angles(0,-side*0.4,0)
+                        fangs[i].CFrame=face*CFrame.new(side*0.32,-0.5,-1.1)*CFrame.Angles(0,0,math.pi)
+                    end
+                    for i=1,6 do
+                        local side=i%2==0 and 1 or -1
+                        ruff[i].CFrame=cf*CFrame.new(side*0.68,0.48-math.floor((i-1)/2)*0.32,-1.25)*CFrame.Angles(0,side*0.8,side*0.45)
+                    end
+                    for i=1,4 do
+                        local side=i%2==0 and 1 or -1
+                        local front=i<=2
+                        local phase=(i==1 or i==4) and 0 or math.pi
+                        local stride=moving and math.sin(now*(chasing and 15 or 8)+phase)*0.62 or 0
+                        local leg=cf*CFrame.new(side*0.59,-0.42,front and -1 or 1.08)*CFrame.Angles(stride+leap*(front and -0.65 or 0.55),0,0)
+                        upper[i].CFrame=leg*CFrame.new(0,-0.38,0)
+                        local shin=leg*CFrame.new(0,-0.75,0)*CFrame.Angles(-0.2-math.max(0,stride)*0.5,0,0)
+                        lower[i].CFrame=shin*CFrame.new(0,-0.35,0)
+                        paws[i].CFrame=shin*CFrame.new(0,-0.73,-0.12)
+                        claws[i].CFrame=paws[i].CFrame*CFrame.new(0,-0.04,-0.32)
+                    end
+                end
             else
             -- Overlapping thin elliptical cross-sections create a flat-bottomed,
             -- tapering organic dome rather than a flattened ball.
@@ -1658,7 +1744,7 @@ do
                 local chasing = false
                 local facing = Vector3.new(0,0,1)
                 while alive and body.Parent do
-                    local dt = task.wait(spec.Name == "Goblin" and 1/30 or 0.1)
+                    local dt = task.wait(spec.Speed and 1/30 or 0.1)
                     if not alive or not body.Parent then break end
                     local now = os.clock()
                     local target: BasePart? = nil
@@ -1680,7 +1766,7 @@ do
                             goal = position
                             if victim and now >= nextAttack then
                                 nextAttack = now+2
-                                if spec.Name == "Goblin" then
+                                if spec.Speed then
                                     impactAt = now+0.62
                                     impactVictim = victim
                                 else
@@ -1707,12 +1793,16 @@ do
                         end
                         impactVictim = nil
                     end
-                    if spec.Name == "Goblin" and now < nextAttack-0.85 then
+                    if spec.Speed and now < nextAttack-0.85 then
                         if target then
                             local aim = Vector3.new(target.Position.X,position.Y,target.Position.Z)-position
                             if aim.Magnitude > 0.05 then facing = aim.Unit end
                         end
                         goal = position
+                        if spec.Name == "Shadow Wolf" and target and now >= nextAttack-1.65 and now < nextAttack-1.38 then
+                            local aim = Vector3.new(target.Position.X,position.Y,target.Position.Z)-position
+                            if aim.Magnitude > 1.5 then goal=position+aim.Unit*math.min(aim.Magnitude-1.5,3) end
+                        end
                     end
                     local delta = goal-position
                     if delta.Magnitude > 0.05 then
@@ -1736,8 +1826,12 @@ do
         Name="Goblin", Level=5, Color=Color3.fromRGB(100,154,62), Health=200,
         Damage=12, XP=35, Coins=25, Respawn=15, Speed=8,
     })
+    spawnTerritory(FOREST+Vector3.new(-39,1.7,-18),19,5,{
+        Name="Shadow Wolf", Level=10, Health=350, Damage=20,
+        XP=65, Coins=45, Respawn=20, Speed=12,
+    })
 end
--- Other four clearings remain reserved for future NPC species.
+-- Other three clearings remain reserved for future NPC species.
 
 -- Legacy arena architecture removed.
 pavilion("Centro de clonagem", Config.LAB_POS, 30, 26, cyan)
