@@ -1444,6 +1444,11 @@ do
             end
             local shieldRaised=true
             local swingCount=0
+            local skeletonAttack="horizontal"
+            local skeletonAttackStart=-100
+            local skeletonFacing=Vector3.new(0,0,1)
+            local skeletonPosition=home
+            local skeletonEffects: (string,Vector3,Vector3)->() = function() end
             local render: (Vector3,Vector3,number,boolean,boolean,number)->()
             if spec.Name == "Goblin" then
                 local skin = Color3.fromRGB(111,163,65)
@@ -1555,7 +1560,7 @@ do
                 local iron=Color3.fromRGB(85,79,74)
                 local rust=Color3.fromRGB(125,70,48)
                 local function part(name,shape,size,color)
-                    local p=detail(name,shape,size and color or bone,0)
+                    local p=detail(name,shape,color,0)
                     p.Size=size
                     return p
                 end
@@ -1565,18 +1570,18 @@ do
                     p.Anchored=true; p.CanCollide=false; p.CanTouch=false; p.CanQuery=false; p.Parent=body
                     return p
                 end
-                local skull=part("Cranio",Enum.PartType.Block,Vector3.new(1.05,0.95,0.86),bone)
-                local jaw=part("Mandibula",Enum.PartType.Block,Vector3.new(0.83,0.19,0.63),bone)
-                local nose=part("Cavidade nasal",Enum.PartType.Block,Vector3.new(0.17,0.22,0.04),shadow)
+                local skull=part("Cranio arredondado",Enum.PartType.Ball,Vector3.new(1.13,1.03,0.96),bone)
+                local jaw=part("Mandibula curva",Enum.PartType.Ball,Vector3.new(0.82,0.26,0.68),bone)
+                local nose=part("Cavidade nasal",Enum.PartType.Ball,Vector3.new(0.17,0.22,0.06),shadow)
                 local sockets,glow,teeth={}, {}, {}
                 for n=1,2 do
-                    sockets[n]=part("Orbita ocular",Enum.PartType.Block,Vector3.new(0.3,0.27,0.055),shadow)
+                    sockets[n]=part("Orbita ocular",Enum.PartType.Block,Vector3.new(0.31,0.32,0.09),shadow)
                     glow[n]=part("Brilho azul",Enum.PartType.Ball,Vector3.new(0.11,0.13,0.07),Color3.fromRGB(89,202,255))
                     glow[n].Material=Enum.Material.Neon
                 end
                 for n=1,6 do teeth[n]=part("Dente",Enum.PartType.Block,Vector3.new(0.09,0.14,0.1),bone) end
                 local spine={}
-                for n=1,6 do spine[n]=part("Vertebra",Enum.PartType.Block,Vector3.new(0.33,0.22,0.34),bone) end
+                for n=1,6 do spine[n]=part("Vertebra",Enum.PartType.Block,Vector3.new(0.36,0.24,0.36),bone) end
                 local ribs={}
                 for n=1,5 do
                     ribs[n]={}
@@ -1584,8 +1589,8 @@ do
                         ribs[n][side]=part("Costela",Enum.PartType.Block,Vector3.new(0.75,0.11,0.16),bone)
                     end
                 end
-                local pelvis=part("Bacia",Enum.PartType.Block,Vector3.new(1.22,0.39,0.67),bone)
-                local breast=part("Peitoral enferrujado",Enum.PartType.Block,Vector3.new(1.55,1.08,0.35),iron)
+                local pelvis=part("Bacia",Enum.PartType.Block,Vector3.new(1.22,0.48,0.75),bone)
+                local breast=part("Peitoral enferrujado",Enum.PartType.Block,Vector3.new(1.55,0.87,0.30),iron)
                 local breastCrack=wedge("Armadura quebrada",Vector3.new(0.46,0.63,0.24),rust)
                 local belt=part("Cintura de couro",Enum.PartType.Block,Vector3.new(1.2,0.22,0.75),shadow)
                 local limbs,forearms,shins,feet,shoulders,hands={},{},{},{},{},{}
@@ -1593,9 +1598,9 @@ do
                     limbs[n]=part("Umero",Enum.PartType.Cylinder,Vector3.new(1.05,0.2,0.2),bone)
                     forearms[n]=part("Antebraco",Enum.PartType.Cylinder,Vector3.new(0.93,0.17,0.17),bone)
                     shins[n]=part("Tibia",Enum.PartType.Cylinder,Vector3.new(1.3,0.23,0.23),bone)
-                    feet[n]=part("Bota velha",Enum.PartType.Block,Vector3.new(0.44,0.31,0.84),iron)
+                    feet[n]=part("Bota velha",Enum.PartType.Block,Vector3.new(0.48,0.35,0.84),iron)
                     shoulders[n]=wedge("Ombreira enferrujada",Vector3.new(0.75,0.42,0.74),rust)
-                    hands[n]=part("Mao ossea",Enum.PartType.Block,Vector3.new(0.3,0.34,0.27),bone)
+                    hands[n]=part("Mao ossea",Enum.PartType.Block,Vector3.new(0.33,0.36,0.3),bone)
                 end
                 local swordParts,shieldParts={},{}
                 local function equip(group,name,shape,size,color,offset,material)
@@ -1614,22 +1619,30 @@ do
                 local function disc(name,diameter,depth,color,z,material)
                     return equip(shieldParts,name,C,Vector3.new(depth,diameter,diameter),color,CFrame.new(0,0,z)*CFrame.Angles(0,math.pi/2,0),material)
                 end
-                disc("Aro circular de ferro",1.94,0.24,iron,0)
-                disc("Madeira circular",1.72,0.15,wood,-0.09,Enum.Material.Wood)
-                disc("Reforco central",0.52,0.23,iron,-0.22)
-                disc("Centro convexo",0.33,0.27,steel,-0.30)
+                disc("Aro circular de ferro",2.46,0.27,iron,0)
+                disc("Madeira circular",2.22,0.16,wood,-0.12,Enum.Material.Wood)
+                disc("Reforco central",0.68,0.24,iron,-0.24)
+                disc("Centro convexo",0.44,0.28,steel,-0.32)
                 for n=1,12 do
                     local a=n*math.pi/6
-                    equip(shieldParts,"Rebite",Enum.PartType.Ball,Vector3.new(0.095,0.095,0.075),steel,CFrame.new(math.cos(a)*0.9,math.sin(a)*0.9,-0.145))
+                    equip(shieldParts,"Rebite",Enum.PartType.Ball,Vector3.new(0.095,0.095,0.075),steel,CFrame.new(math.cos(a)*1.12,math.sin(a)*1.12,-0.165))
                 end
                 for n=-2,2 do
-                    local x=n*0.27
-                    local length=2*math.sqrt(0.81^2-x*x)
-                    equip(shieldParts,"Junta de madeira",B,Vector3.new(0.018,length,0.012),Color3.fromRGB(38,25,20),CFrame.new(x,0,-0.172),Enum.Material.Wood)
+                    local x=n*0.33
+                    local length=2*math.sqrt(1.08^2-x*x)
+                    equip(shieldParts,"Junta de madeira",B,Vector3.new(0.018,length,0.012),Color3.fromRGB(38,25,20),CFrame.new(x,0,-0.206),Enum.Material.Wood)
                 end
                 for n=1,4 do
                     local a=n*1.7
-                    equip(shieldParts,"Marca de batalha",B,Vector3.new(0.23,0.025,0.013),rust,CFrame.new(math.cos(a)*0.61,math.sin(a)*0.61,-0.18)*CFrame.Angles(0,0,a+0.4))
+                    equip(shieldParts,"Marca de batalha",B,Vector3.new(0.23,0.025,0.013),rust,CFrame.new(math.cos(a)*0.82,math.sin(a)*0.82,-0.216)*CFrame.Angles(0,0,a+0.4))
+                end
+                for n=1,8 do
+                    local a=n*math.pi/4
+                    equip(shieldParts,"Placa ornamental",B,Vector3.new(0.26,0.095,0.035),Color3.fromRGB(162,127,75),CFrame.new(math.cos(a)*0.77,math.sin(a)*0.77,-0.218)*CFrame.Angles(0,0,a+math.pi/2))
+                end
+                for n=1,4 do
+                    local a=n*math.pi/2
+                    equip(shieldParts,"Emblema estrela",B,Vector3.new(0.08,0.54,0.04),Color3.fromRGB(176,137,75),CFrame.new(0,0,-0.475)*CFrame.Angles(0,0,a))
                 end
                 equip(shieldParts,"Alca traseira",B,Vector3.new(0.48,0.16,0.19),shadow,CFrame.new(0,0,0.19),Enum.Material.Fabric)
                 sword("Cabo de couro",C,Vector3.new(0.52,0.18,0.18),shadow,CFrame.Angles(0,0,math.pi/2),Enum.Material.Fabric)
@@ -1637,23 +1650,49 @@ do
                     sword("Enrolamento do cabo",C,Vector3.new(0.035,0.2,0.2),wood,CFrame.new(0,(n-3.5)*0.075,0)*CFrame.Angles(0,0,math.pi/2),Enum.Material.Fabric)
                 end
                 sword("Pomo",Enum.PartType.Ball,Vector3.new(0.25,0.22,0.25),iron,CFrame.new(0,0.35,0))
-                sword("Guarda transversal",B,Vector3.new(0.86,0.13,0.22),iron,CFrame.new(0,-0.34,0))
+                sword("Guarda transversal",B,Vector3.new(0.96,0.15,0.22),iron,CFrame.new(0,-0.34,0))
                 for side=-1,1,2 do
-                    sword("Extremidade da guarda",Enum.PartType.Ball,Vector3.new(0.18,0.18,0.21),rust,CFrame.new(side*0.43,-0.34,0))
-                    sword("Gume",B,Vector3.new(0.045,1.88,0.075),edge,CFrame.new(side*0.19,-1.37,0))
+                    sword("Extremidade da guarda",Enum.PartType.Ball,Vector3.new(0.18,0.18,0.21),rust,CFrame.new(side*0.49,-0.34,0))
                 end
-                sword("Lamina de aco",B,Vector3.new(0.38,1.88,0.12),steel,CFrame.new(0,-1.37,0))
-                sword("Canal central",B,Vector3.new(0.07,1.56,0.015),iron,CFrame.new(0,-1.3,-0.067))
+                -- Blade has a central ridge, two tapered cutting bevels and a pointed tip.
+                sword("Alma da lamina",B,Vector3.new(0.25,1.74,0.10),steel,CFrame.new(0,-1.30,0))
                 for side=-1,1,2 do
-                    local tip=wedge("Ponta afiada",Vector3.new(0.12,0.19,0.48),steel)
-                    table.insert(swordParts,{tip,CFrame.new(side*0.095,-2.55,0)*CFrame.Angles(0,side*math.pi/2,math.pi/2)})
+                    local bevel=wedge("Gume afiado",Vector3.new(0.11,1.74,0.18),edge)
+                    table.insert(swordParts,{bevel,CFrame.new(side*0.17,-1.30,0)*CFrame.Angles(0,side*math.pi/2,0)})
+                    local tip=wedge("Ponta triangular",Vector3.new(0.14,0.42,0.25),edge)
+                    table.insert(swordParts,{tip,CFrame.new(side*0.085,-2.36,0)*CFrame.Angles(0,side*math.pi/2,math.pi)})
                 end
+                sword("Nervura central",B,Vector3.new(0.055,1.60,0.025),Color3.fromRGB(204,202,189),CFrame.new(0,-1.25,-0.065))
                 for n=1,3 do
                     sword("Ferrugem",B,Vector3.new(0.07,0.15,0.012),rust,CFrame.new((n%2==0 and -1 or 1)*0.11,-0.65-n*0.42,-0.069)*CFrame.Angles(0,0,0.25*n))
                 end
                 local function poseEquipment(group,cf)
                     for _,item in ipairs(group) do item[1].CFrame=cf*item[2] end
                 end
+                local effectFolder=Instance.new("Folder")
+                effectFolder.Name="Skeleton Warrior Effects"
+                effectFolder.Parent=folder
+                local function burst(kind,at,dir)
+                    if not body.Parent then return end
+                    local anchor=Instance.new("Part")
+                    anchor.Name=kind
+                    anchor.Anchored=true; anchor.CanCollide=false; anchor.CanTouch=false; anchor.CanQuery=false
+                    anchor.Transparency=1; anchor.Size=Vector3.new(0.3,0.3,0.3); anchor.Position=at; anchor.Parent=effectFolder
+                    local att=Instance.new("Attachment"); att.Parent=anchor
+                    local emitter=Instance.new("ParticleEmitter")
+                    emitter.Name=kind
+                    emitter.Texture="rbxasset://textures/particles/sparkles_main.dds"
+                    emitter.Color=ColorSequence.new(kind=="block" and Color3.fromRGB(255,184,74) or Color3.fromRGB(91,184,255))
+                    emitter.LightEmission=0.65
+                    emitter.Lifetime=NumberRange.new(0.18,0.48)
+                    emitter.Speed=NumberRange.new(4,11)
+                    emitter.SpreadAngle=Vector2.new(70,70)
+                    emitter.Rate=0
+                    emitter.Size=NumberSequence.new({NumberSequenceKeypoint.new(0,0.45),NumberSequenceKeypoint.new(1,0)})
+                    emitter.Parent=att; emitter:Emit(kind=="block" and 13 or 20)
+                    task.delay(1.1,function() anchor:Destroy() end)
+                end
+                skeletonEffects=burst
                 local function boneBetween(p,a,b)
                     local delta=b-a
                     p.CFrame=CFrame.lookAt((a+b)/2,b)*CFrame.Angles(math.pi/2,0,0)
@@ -1662,22 +1701,26 @@ do
                 render=function(position,facing,now,moving,chasing,nextAttack)
                     local remaining=nextAttack-now
                     local phase=2-remaining
-                    local strike=remaining>0 and phase>=0.4 and phase<0.88 and math.sin((phase-0.4)/0.48*math.pi) or 0
-                    local vertical=swingCount%2==0
-                    local guard=remaining<=0 or remaining>1.05
+                    local attackAge=now-skeletonAttackStart
+                    local strike=attackAge>=0.28 and attackAge<0.86 and math.sin((attackAge-0.28)/0.58*math.pi) or 0
+                    local vertical=skeletonAttack=="vertical"
+                    local guard=attackAge>0.95 or attackAge<0
                     shieldRaised=guard
+                    skeletonFacing=facing
+                    skeletonPosition=position
                     local walk=moving and math.sin(now*(chasing and 8 or 4)+index)*0.45 or 0
                     local cf=CFrame.lookAt(Vector3.new(position.X,3.1+math.abs(walk)*0.05,position.Z),Vector3.new(position.X,3.1,position.Z)+facing)
                     body.CFrame=cf
                     body.Size=Vector3.new(2.2,5.6,2.2)
-                    skull.CFrame=cf*CFrame.new(0,1.45,-0.05)
+                    skull.CFrame=cf*CFrame.new(0,1.45,-0.05)*CFrame.Angles(0,math.sin(now*1.2)*0.04,0)
                     jaw.CFrame=cf*CFrame.new(0,0.96,-0.26)*CFrame.Angles(strike*0.2,0,0)
                     nose.CFrame=cf*CFrame.new(0,1.34,-0.5)
                     for n=1,2 do
                         local side=n==1 and -1 or 1
-                        sockets[n].CFrame=cf*CFrame.new(side*0.27,1.55,-0.495)
+                        sockets[n].CFrame=cf*CFrame.new(side*0.27,1.55,-0.485)
                         glow[n].CFrame=sockets[n].CFrame*CFrame.new(0,0,-0.055)
-                        local arm=cf*CFrame.new(side*0.92,0.34,0)*CFrame.Angles(side*0.13+ (n==2 and (vertical and -strike*2 or -strike*0.7) or -0.3),0,n==1 and -0.35 or 0.35)
+                        local swingAngle=skeletonAttack=="thrust" and -0.9 or (vertical and -strike*2.2 or -strike*0.85)
+                        local arm=cf*CFrame.new(side*0.92,0.34,0)*CFrame.Angles(side*0.13+(n==2 and swingAngle or (guard and -0.55 or -0.2)),0,n==1 and -0.35 or 0.35)
                         shoulders[n].CFrame=arm*CFrame.new(0,0.3,0)
                         limbs[n].CFrame=arm*CFrame.new(0,-0.34,0)*CFrame.Angles(0,0,math.pi/2)
                         forearms[n].CFrame=arm*CFrame.new(0,-1.1,-0.16)*CFrame.Angles(0,0,math.pi/2)
@@ -1686,10 +1729,11 @@ do
                         shins[n].CFrame=leg*CFrame.new(0,-0.68,0)*CFrame.Angles(0,0,math.pi/2)
                         feet[n].CFrame=leg*CFrame.new(0,-1.43,-0.22)
                         if n==1 then
-                            local sc=arm*CFrame.new(0,-1.1,-0.56)*CFrame.Angles(0,guard and 0.18 or -0.55,0)
+                            local sc=arm*CFrame.new(0,-1.1,-0.64)*CFrame.Angles(0,guard and 0.18 or -0.55,0)
                             poseEquipment(shieldParts,sc)
                         else
-                            local blade=arm*CFrame.new(0,-1.6,-0.2)*CFrame.Angles(vertical and -0.1 or strike*1.05,0,math.pi)
+                            local blade=arm*CFrame.new(0,-1.6,-0.2-(skeletonAttack=="thrust" and strike*1.2 or 0))*CFrame.Angles(vertical and -strike*0.35 or (skeletonAttack=="horizontal" and strike*0.9 or 0),skeletonAttack=="horizontal" and strike*1.5 or 0,math.pi/2)
+                            -- The sharpened edge faces the swing direction instead of striking flat-on.
                             poseEquipment(swordParts,blade)
                         end
                     end
@@ -1939,8 +1983,16 @@ do
                 if not alive or not d then return end
                 local damage=20
                 if spec.Name == "Skeleton Warrior" then
-                    -- Shield blocks half of hits while not performing a sword strike.
-                    if shieldRaised then damage=math.floor(damage*0.5) end
+                    local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+                    local frontal=false
+                    if root and root:IsA("BasePart") then
+                        local offset=Vector3.new(root.Position.X-skeletonPosition.X,0,root.Position.Z-skeletonPosition.Z)
+                        frontal=offset.Magnitude>0.01 and skeletonFacing:Dot(offset.Unit)>0.35
+                    end
+                    if shieldRaised and frontal then
+                        damage=math.floor(damage*0.5)
+                        skeletonEffects("block",skeletonPosition+Vector3.new(0,3,0)-skeletonFacing*0.8,skeletonFacing)
+                    end
                 end
                 hp = math.max(0,hp-damage)
                 healthUI()
@@ -1998,9 +2050,15 @@ do
                             goal = position
                             if victim and now >= nextAttack then
                                 nextAttack = now+2
-                                if spec.Name == "Skeleton Warrior" then swingCount += 1 end
+                                if spec.Name == "Skeleton Warrior" then
+                                    swingCount += 1
+                                    local moves={"horizontal","vertical","thrust","bash","spin","counter"}
+                                    skeletonAttack=moves[(swingCount-1)%#moves+1]
+                                    skeletonAttackStart=now
+                                    if skeletonAttack=="bash" then skeletonEffects("block",position+Vector3.new(0,3,0),facing) end
+                                end
                                 if spec.Speed then
-                                    impactAt = now+(spec.Name == "Skeleton Warrior" and 0.7 or 0.62)
+                                    impactAt = now+(spec.Name == "Skeleton Warrior" and 0.66 or 0.62)
                                     impactVictim = victim
                                 else
                                     victim:TakeDamage(spec.Damage)
@@ -2022,7 +2080,31 @@ do
                     if impactVictim and now >= impactAt then
                         local root = impactVictim.Parent and impactVictim.Parent:FindFirstChild("HumanoidRootPart")
                         if root and root:IsA("BasePart") and impactVictim.Health > 0 and inside(root.Position) and (root.Position-position).Magnitude <= 5 then
-                            impactVictim:TakeDamage(spec.Damage)
+                            if spec.Name=="Skeleton Warrior" then
+                                local damages={horizontal=30,vertical=40,thrust=35,bash=15,spin=45,counter=35}
+                                local amount=damages[skeletonAttack] or spec.Damage
+                                local offset=Vector3.new(root.Position.X-position.X,0,root.Position.Z-position.Z)
+                                local frontal=offset.Magnitude>0.01 and facing:Dot(offset.Unit)>-0.15
+                                if frontal or skeletonAttack=="spin" then
+                                    impactVictim:TakeDamage(amount)
+                                    skeletonEffects(skeletonAttack=="bash" and "block" or "slash",root.Position+Vector3.new(0,2,0),facing)
+                                    if skeletonAttack=="bash" and offset.Magnitude>0.1 then
+                                        root.AssemblyLinearVelocity=offset.Unit*22+Vector3.new(0,7,0)
+                                    end
+                                end
+                                if skeletonAttack=="spin" then
+                                    for _,other in ipairs(Players:GetPlayers()) do
+                                        local ch=other.Character
+                                        local otherRoot=ch and ch:FindFirstChild("HumanoidRootPart")
+                                        local otherHum=ch and ch:FindFirstChildOfClass("Humanoid")
+                                        if otherRoot and otherRoot~=root and otherRoot:IsA("BasePart") and otherHum and otherHum.Health>0 and inside(otherRoot.Position) and (otherRoot.Position-position).Magnitude<=5 then
+                                            otherHum:TakeDamage(amount)
+                                        end
+                                    end
+                                end
+                            else
+                                impactVictim:TakeDamage(spec.Damage)
+                            end
                         end
                         impactVictim = nil
                     end
