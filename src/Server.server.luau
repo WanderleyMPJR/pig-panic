@@ -1548,6 +1548,8 @@ do
                     end
                 end
             elseif spec.Name == "Skeleton Warrior" then
+                local shieldRaised=true
+                local swingCount=0
                 local bone=Color3.fromRGB(213,204,173)
                 local shadow=Color3.fromRGB(37,36,42)
                 local iron=Color3.fromRGB(85,79,74)
@@ -1609,8 +1611,9 @@ do
                     local remaining=nextAttack-now
                     local phase=2-remaining
                     local strike=remaining>0 and phase>=0.4 and phase<0.88 and math.sin((phase-0.4)/0.48*math.pi) or 0
-                    local vertical=math.floor(nextAttack/2)%2==0
+                    local vertical=swingCount%2==0
                     local guard=remaining<=0 or remaining>1.05
+                    shieldRaised=guard
                     local walk=moving and math.sin(now*(chasing and 8 or 4)+index)*0.45 or 0
                     local cf=CFrame.lookAt(Vector3.new(position.X,3.1+math.abs(walk)*0.05,position.Z),Vector3.new(position.X,3.1,position.Z)+facing)
                     body.CFrame=cf
@@ -1888,8 +1891,7 @@ do
                 local damage=20
                 if spec.Name == "Skeleton Warrior" then
                     -- Shield blocks half of hits while not performing a sword strike.
-                    local attackPhase=os.clock()%2
-                    if attackPhase<1.05 then damage=math.floor(damage*0.5) end
+                    if shieldRaised then damage=math.floor(damage*0.5) end
                 end
                 hp = math.max(0,hp-damage)
                 healthUI()
@@ -1947,6 +1949,7 @@ do
                             goal = position
                             if victim and now >= nextAttack then
                                 nextAttack = now+2
+                                if spec.Name == "Skeleton Warrior" then swingCount += 1 end
                                 if spec.Speed then
                                     impactAt = now+(spec.Name == "Skeleton Warrior" and 0.7 or 0.62)
                                     impactVictim = victim
