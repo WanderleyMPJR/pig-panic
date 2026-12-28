@@ -1547,6 +1547,116 @@ do
                         end
                     end
                 end
+            elseif spec.Name == "Skeleton Warrior" then
+                local bone=Color3.fromRGB(213,204,173)
+                local shadow=Color3.fromRGB(37,36,42)
+                local iron=Color3.fromRGB(85,79,74)
+                local rust=Color3.fromRGB(125,70,48)
+                local function part(name,shape,size,color)
+                    local p=detail(name,shape,size and color or bone,0)
+                    p.Size=size
+                    return p
+                end
+                local function wedge(name,size,color)
+                    local p=Instance.new("WedgePart")
+                    p.Name=name; p.Size=size; p.Color=color; p.Material=Enum.Material.Metal
+                    p.Anchored=true; p.CanCollide=false; p.CanTouch=false; p.CanQuery=false; p.Parent=body
+                    return p
+                end
+                local skull=part("Cranio",Enum.PartType.Block,Vector3.new(1.05,0.95,0.86),bone)
+                local jaw=part("Mandibula",Enum.PartType.Block,Vector3.new(0.83,0.19,0.63),bone)
+                local nose=part("Cavidade nasal",Enum.PartType.Block,Vector3.new(0.17,0.22,0.04),shadow)
+                local sockets,glow,teeth={}, {}, {}
+                for n=1,2 do
+                    sockets[n]=part("Orbita ocular",Enum.PartType.Block,Vector3.new(0.3,0.27,0.055),shadow)
+                    glow[n]=part("Brilho azul",Enum.PartType.Ball,Vector3.new(0.11,0.13,0.07),Color3.fromRGB(89,202,255))
+                    glow[n].Material=Enum.Material.Neon
+                end
+                for n=1,6 do teeth[n]=part("Dente",Enum.PartType.Block,Vector3.new(0.09,0.14,0.1),bone) end
+                local spine={}
+                for n=1,6 do spine[n]=part("Vertebra",Enum.PartType.Block,Vector3.new(0.33,0.22,0.34),bone) end
+                local ribs={}
+                for n=1,5 do
+                    ribs[n]={}
+                    for side=1,2 do
+                        ribs[n][side]=part("Costela",Enum.PartType.Block,Vector3.new(0.75,0.11,0.16),bone)
+                    end
+                end
+                local pelvis=part("Bacia",Enum.PartType.Block,Vector3.new(1.22,0.39,0.67),bone)
+                local breast=part("Peitoral enferrujado",Enum.PartType.Block,Vector3.new(1.55,1.08,0.35),iron)
+                local breastCrack=wedge("Armadura quebrada",Vector3.new(0.46,0.63,0.24),rust)
+                local belt=part("Cintura de couro",Enum.PartType.Block,Vector3.new(1.2,0.22,0.75),shadow)
+                local limbs,forearms,shins,feet,shoulders,hands={},{},{},{},{},{}
+                for n=1,2 do
+                    limbs[n]=part("Umero",Enum.PartType.Cylinder,Vector3.new(1.05,0.2,0.2),bone)
+                    forearms[n]=part("Antebraco",Enum.PartType.Cylinder,Vector3.new(0.93,0.17,0.17),bone)
+                    shins[n]=part("Tibia",Enum.PartType.Cylinder,Vector3.new(1.3,0.23,0.23),bone)
+                    feet[n]=part("Bota velha",Enum.PartType.Block,Vector3.new(0.44,0.31,0.84),iron)
+                    shoulders[n]=wedge("Ombreira enferrujada",Vector3.new(0.75,0.42,0.74),rust)
+                    hands[n]=part("Mao ossea",Enum.PartType.Block,Vector3.new(0.3,0.34,0.27),bone)
+                end
+                local swordHandle=part("Punho espada",Enum.PartType.Cylinder,Vector3.new(0.9,0.16,0.16),shadow)
+                local swordGuard=part("Guarda espada",Enum.PartType.Block,Vector3.new(0.88,0.15,0.2),rust)
+                local swordBlade=wedge("Lamina enferrujada",Vector3.new(0.45,2.05,0.18),iron)
+                local shield=part("Escudo de ferro",Enum.PartType.Block,Vector3.new(1.25,1.68,0.2),iron)
+                local shieldBoss=part("Centro escudo",Enum.PartType.Ball,Vector3.new(0.43,0.43,0.22),rust)
+                local function boneBetween(p,a,b)
+                    local delta=b-a
+                    p.CFrame=CFrame.lookAt((a+b)/2,b)*CFrame.Angles(math.pi/2,0,0)
+                    p.Size=Vector3.new(delta.Magnitude,p.Size.Y,p.Size.Z)
+                end
+                render=function(position,facing,now,moving,chasing,nextAttack)
+                    local remaining=nextAttack-now
+                    local phase=2-remaining
+                    local strike=remaining>0 and phase>=0.4 and phase<0.88 and math.sin((phase-0.4)/0.48*math.pi) or 0
+                    local vertical=math.floor(nextAttack/2)%2==0
+                    local guard=remaining<=0 or remaining>1.05
+                    local walk=moving and math.sin(now*(chasing and 8 or 4)+index)*0.45 or 0
+                    local cf=CFrame.lookAt(Vector3.new(position.X,3.1+math.abs(walk)*0.05,position.Z),Vector3.new(position.X,3.1,position.Z)+facing)
+                    body.CFrame=cf
+                    body.Size=Vector3.new(2.2,5.6,2.2)
+                    skull.CFrame=cf*CFrame.new(0,1.45,-0.05)
+                    jaw.CFrame=cf*CFrame.new(0,0.96,-0.26)*CFrame.Angles(strike*0.2,0,0)
+                    nose.CFrame=cf*CFrame.new(0,1.34,-0.5)
+                    for n=1,2 do
+                        local side=n==1 and -1 or 1
+                        sockets[n].CFrame=cf*CFrame.new(side*0.27,1.55,-0.495)
+                        glow[n].CFrame=sockets[n].CFrame*CFrame.new(0,0,-0.055)
+                        local arm=cf*CFrame.new(side*0.92,0.34,0)*CFrame.Angles(side*0.13+ (n==2 and (vertical and -strike*2 or -strike*0.7) or -0.3),0,n==1 and -0.35 or 0.35)
+                        shoulders[n].CFrame=arm*CFrame.new(0,0.3,0)
+                        limbs[n].CFrame=arm*CFrame.new(0,-0.34,0)*CFrame.Angles(0,0,math.pi/2)
+                        forearms[n].CFrame=arm*CFrame.new(0,-1.1,-0.16)*CFrame.Angles(0,0,math.pi/2)
+                        hands[n].CFrame=arm*CFrame.new(0,-1.58,-0.22)
+                        local leg=cf*CFrame.new(side*0.42,-0.82,0)*CFrame.Angles(walk*(n==1 and 1 or -1),0,0)
+                        shins[n].CFrame=leg*CFrame.new(0,-0.68,0)*CFrame.Angles(0,0,math.pi/2)
+                        feet[n].CFrame=leg*CFrame.new(0,-1.43,-0.22)
+                        if n==1 then
+                            local sc=arm*CFrame.new(0,-1.1,-0.56)*CFrame.Angles(0,guard and 0.18 or -0.55,0)
+                            shield.CFrame=sc
+                            shieldBoss.CFrame=sc*CFrame.new(0,0,-0.15)
+                        else
+                            local blade=arm*CFrame.new(0,-1.6,-0.2)*CFrame.Angles(vertical and -0.1 or strike*1.05,0,math.pi)
+                            swordHandle.CFrame=blade*CFrame.new(0,-0.35,0)*CFrame.Angles(0,0,math.pi/2)
+                            swordGuard.CFrame=blade*CFrame.new(0,-0.8,0)
+                            swordBlade.CFrame=blade*CFrame.new(0,-1.8,0)
+                        end
+                    end
+                    for n=1,6 do
+                        teeth[n].CFrame=cf*CFrame.new((n-3.5)*0.11,1.04,-0.6)
+                        spine[n].CFrame=cf*CFrame.new(0,0.75-(n-1)*0.34,0.15)
+                    end
+                    for n=1,5 do
+                        local y=0.68-(n-1)*0.22
+                        for side=1,2 do
+                            local sign=side==1 and -1 or 1
+                            ribs[n][side].CFrame=cf*CFrame.new(sign*0.45,y,0.05)*CFrame.Angles(0,sign*0.2,sign*(0.22+n*0.06))
+                        end
+                    end
+                    pelvis.CFrame=cf*CFrame.new(0,-0.75,0)
+                    breast.CFrame=cf*CFrame.new(0,0.45,-0.33)
+                    breastCrack.CFrame=cf*CFrame.new(0.58,0.53,-0.53)
+                    belt.CFrame=cf*CFrame.new(0,-0.6,0)
+                end
             elseif spec.Name == "Shadow Wolf" then
                 -- Closed faceted anatomical surfaces, built from cross sections.
                 -- Each triangle is represented by two thin right wedges; no sphere meshes.
@@ -1775,12 +1885,29 @@ do
             forestTargets[body] = {inside = inside, hit = function(player: Player)
                 local d = profiles[player]
                 if not alive or not d then return end
-                hp = math.max(0,hp-20)
+                local damage=20
+                if spec.Name == "Skeleton Warrior" then
+                    -- Shield blocks half of hits while not performing a sword strike.
+                    local attackPhase=os.clock()%2
+                    if attackPhase<1.05 then damage=math.floor(damage*0.5) end
+                end
+                hp = math.max(0,hp-damage)
                 healthUI()
                 if hp == 0 then
                     alive = false
                     forestTargets[body] = nil
-                    body:Destroy()
+                    if spec.Name == "Skeleton Warrior" then
+                        for _, bonePart in ipairs(body:GetChildren()) do
+                            if bonePart:IsA("BasePart") then
+                                bonePart.Anchored=false
+                                bonePart.CanCollide=true
+                                bonePart.AssemblyLinearVelocity=Vector3.new(rng:NextNumber(-8,8),rng:NextNumber(4,12),rng:NextNumber(-8,8))
+                            end
+                        end
+                        task.delay(2,function() if body.Parent then body:Destroy() end end)
+                    else
+                        body:Destroy()
+                    end
                     d.Coins += spec.Coins
                     gainXP(getMini(player),spec.XP)
                     refreshLabels(player)
@@ -1821,7 +1948,7 @@ do
                             if victim and now >= nextAttack then
                                 nextAttack = now+2
                                 if spec.Speed then
-                                    impactAt = now+0.62
+                                    impactAt = now+(spec.Name == "Skeleton Warrior" and 0.7 or 0.62)
                                     impactVictim = victim
                                 else
                                     victim:TakeDamage(spec.Damage)
@@ -1847,7 +1974,7 @@ do
                         end
                         impactVictim = nil
                     end
-                    if spec.Speed and now < nextAttack-0.85 then
+                    if spec.Speed and now < nextAttack-(spec.Name == "Skeleton Warrior" and 0.9 or 0.85) then
                         if target then
                             local aim = Vector3.new(target.Position.X,position.Y,target.Position.Z)-position
                             if aim.Magnitude > 0.05 then facing = aim.Unit end
@@ -1884,8 +2011,12 @@ do
         Name="Shadow Wolf", Level=10, Health=350, Damage=20,
         XP=65, Coins=45, Respawn=20, Speed=12,
     })
+    spawnTerritory(FOREST+Vector3.new(39,1.7,-18),19,5,{
+        Name="Skeleton Warrior", Level=15, Health=550, Damage=30,
+        XP=100, Coins=70, Respawn=25, Speed=7,
+    })
 end
--- Other three clearings remain reserved for future NPC species.
+-- Two remaining clearings are reserved for future NPC species.
 
 -- Legacy arena architecture removed.
 pavilion("Centro de clonagem", Config.LAB_POS, 30, 26, cyan)
