@@ -1419,21 +1419,18 @@ do
             local home = center + Vector3.new(math.cos(angle)*7, 0, math.sin(angle)*7)
             local body = Instance.new("Part")
             body.Name = spec.Name
-            body.Shape = Enum.PartType.Ball
+            -- Invisible combat root; the visible creature is a continuous-looking jelly dome.
             body.Size = Vector3.new(4.2, 2.4, 3.8)
-            body.Color = spec.Color
-            body.Material = Enum.Material.SmoothPlastic
-            body.Transparency = 0.22
+            body.Transparency = 1
             body.Anchored = true
             body.CanCollide = false
+            body.CanTouch = false
             body.Position = home
             body.Parent = folder
-            body.CanTouch = false
-            local function detail(name: string, size: Vector3, color: Color3, transparency: number): Part
+            local function detail(name: string, shape: Enum.PartType, color: Color3, transparency: number): Part
                 local p = Instance.new("Part")
                 p.Name = name
-                p.Shape = Enum.PartType.Ball
-                p.Size = size
+                p.Shape = shape
                 p.Color = color
                 p.Transparency = transparency
                 p.Material = Enum.Material.SmoothPlastic
@@ -1444,10 +1441,41 @@ do
                 p.Parent = body
                 return p
             end
-            local core = detail("Gel interno",Vector3.new(2.7,1.5,2.5),Color3.fromRGB(48,174,63),0.4)
-            local eyeL = detail("Olho",Vector3.new(0.38,0.55,0.23),Color3.fromRGB(15,35,23),0)
-            local eyeR = detail("Olho",eyeL.Size,eyeL.Color,0)
-            local shine = detail("Brilho gelatina",Vector3.new(1.05,0.25,0.5),Color3.fromRGB(220,255,220),0.3)
+            -- Overlapping thin elliptical cross-sections create a flat-bottomed,
+            -- tapering organic dome rather than a flattened ball.
+            local layers = {}
+            local rings = 28
+            for j = 1, rings do
+                local t = (j-0.5)/rings
+                local shade = Color3.fromRGB(43,156,65):Lerp(Color3.fromRGB(155,248,115),t)
+                layers[j] = detail("Gel",Enum.PartType.Cylinder,shade,0.08)
+            end
+            local face = detail("Rosto",Enum.PartType.Block,Color3.new(1,1,1),1)
+            local faceGui = Instance.new("SurfaceGui")
+            faceGui.Face = Enum.NormalId.Front
+            faceGui.CanvasSize = Vector2.new(320,180)
+            faceGui.LightInfluence = 0.35
+            faceGui.Parent = face
+            local function mark(x: number,y: number,w: number,h: number,color: Color3,rotation: number)
+                local frame = Instance.new("Frame")
+                frame.BorderSizePixel = 0
+                frame.BackgroundColor3 = color
+                frame.Position = UDim2.fromScale(x,y)
+                frame.Size = UDim2.fromScale(w,h)
+                frame.Rotation = rotation
+                frame.Parent = faceGui
+                local corner = Instance.new("UICorner")
+                corner.CornerRadius = UDim.new(1,0)
+                corner.Parent = frame
+                return frame
+            end
+            local ink = Color3.fromRGB(17,53,29)
+            mark(0.22,0.19,0.13,0.30,ink,12)
+            mark(0.65,0.19,0.13,0.30,ink,-12)
+            mark(0.42,0.58,0.16,0.12,ink,0)
+            mark(0.25,0.22,0.035,0.065,Color3.fromRGB(224,255,215),0)
+            mark(0.68,0.22,0.035,0.065,Color3.fromRGB(224,255,215),0)
+            local shine = detail("Reflexo",Enum.PartType.Ball,Color3.fromRGB(222,255,198),0.38)
             local hp = spec.Health
             local gui = Instance.new("BillboardGui")
             gui.Size = UDim2.fromOffset(110, 38)
@@ -1550,10 +1578,17 @@ do
                     body.Size = Vector3.new(4.2-pulse*0.35,height,3.8-pulse*0.3)
                     local p = Vector3.new(position.X,0.35+height/2+math.max(0,pulse)*0.28,position.Z)
                     body.CFrame = CFrame.lookAt(p,p+facing)
-                    core.CFrame = body.CFrame*CFrame.new(0,-0.15,0)
-                    eyeL.CFrame = body.CFrame*CFrame.new(-0.65,0.12,-1.7)
-                    eyeR.CFrame = body.CFrame*CFrame.new(0.65,0.12,-1.7)
-                    shine.CFrame = body.CFrame*CFrame.new(-0.8,height*0.35,-0.8)
+                    for j, layer in ipairs(layers) do
+                        local t = (j-0.5)/rings
+                        local width = math.max(0.07, (1-t^2)^0.68 * (1+0.09*math.sin(t*math.pi*2)))
+                        local wobble = 0.12*math.sin(t*4+now*3+index)*t
+                        layer.Size = Vector3.new(height/rings*1.08,body.Size.X*width,body.Size.Z*width)
+                        layer.CFrame = body.CFrame*CFrame.new(wobble,(t-0.5)*height,0)*CFrame.Angles(0,0,math.pi/2)
+                    end
+                    face.Size = Vector3.new(body.Size.X*0.67,height*0.62,0.03)
+                    face.CFrame = body.CFrame*CFrame.new(0,-height*0.14,-body.Size.Z*0.49)
+                    shine.Size = Vector3.new(0.75,0.12,0.42)
+                    shine.CFrame = body.CFrame*CFrame.new(-0.58,height*0.34,-body.Size.Z*0.25)*CFrame.Angles(0,0,-0.25)
                 end
             end)
         end
