@@ -1608,24 +1608,32 @@ do
                 surface("trunk",{{-1.75,0.18,0.43,0.52},{-1.15,0.05,0.79,0.96},{-0.35,0.02,0.65,0.72},{0.55,0.19,0.43,0.45},{1.22,0.04,0.61,0.65},{1.65,0.05,0.29,0.35}},dark)
                 surface("neck",{{-1.15,0.62,0.38,0.43},{-0.6,0.4,0.53,0.62},{0,0.05,0.71,0.8}},dark)
                 -- Long tapered canine muzzle is continuous with the skull, not a separate snout.
-                surface("head",{{-1.52,-0.15,0.17,0.15},{-1.12,-0.08,0.25,0.22},{-0.63,0.02,0.34,0.33},{-0.18,0.17,0.51,0.49},{0.36,0.12,0.47,0.42},{0.61,0.02,0.28,0.29}},grey)
-                surface("jaw",{{-1.43,-0.04,0.14,0.07},{-0.85,-0.07,0.24,0.12},{-0.18,0,0.35,0.17}},dark)
+                surface("head",{{-1.24,-0.12,0.25,0.19},{-0.98,-0.08,0.29,0.24},{-0.62,0.02,0.39,0.33},{-0.35,0.19,0.54,0.48},{0.02,0.22,0.65,0.53},{0.38,0.13,0.63,0.48},{0.68,0.02,0.39,0.34}},dark)
+                surface("brow",{{-0.64,0.25,0.35,0.12},{-0.36,0.38,0.56,0.18},{0.03,0.45,0.57,0.17}},dark)
+                surface("nose",{{-1.34,-0.10,0.19,0.12},{-1.24,-0.10,0.25,0.17},{-1.12,-0.10,0.24,0.15}},Color3.fromRGB(10,10,14))
+                for n=1,2 do
+                    local side=n==1 and -1 or 1
+                    local cheek={}; groups["cheek"..n]=cheek
+                    local function v(x,y,z) return Vector3.new(side*x,y,z)*1.5 end
+                    local a,b,c,d,e=v(0.38,-0.04,-0.48),v(0.64,0.25,0.05),v(0.74,-0.18,0.46),v(0.40,-0.48,0.26),v(0.39,0.02,0.68)
+                    triangle(cheek,a,b,c,grey); triangle(cheek,a,c,d,grey); triangle(cheek,b,e,c,dark); triangle(cheek,c,e,d,dark)
+                end
+                surface("jaw",{{-1.19,0,0.21,0.09},{-0.87,-0.03,0.28,0.12},{-0.43,-0.02,0.38,0.16},{0.12,0.08,0.43,0.18}},grey)
                 surface("tail",{{0,0,0.27,0.29},{0.65,-0.24,0.31,0.33},{1.3,-0.62,0.24,0.25},{1.95,-0.95,0.035,0.04}},dark)
                 local eyes,ears={},{}
                 for n=1,2 do
                     local side=n==1 and -1 or 1
                     local ear={}; groups["ear"..n]=ear
-                    local a=Vector3.new(side*0.18,0.43,0.12)*1.5
-                    local b=Vector3.new(side*0.51,0.39,0.05)*1.5
-                    local c=Vector3.new(side*0.39,1.04,0.24)*1.5
-                    local d=Vector3.new(side*0.34,0.4,0.39)*1.5
+                    local a=Vector3.new(side*0.25,0.56,0.13)*1.5
+                    local b=Vector3.new(side*0.57,0.48,0.05)*1.5
+                    local c=Vector3.new(side*0.43,0.96,0.19)*1.5
+                    local d=Vector3.new(side*0.42,0.49,0.42)*1.5
                     triangle(ear,a,b,c,grey); triangle(ear,b,d,c,dark); triangle(ear,d,a,c,dark); triangle(ear,a,d,b,dark)
                     eyes[n]=detail("Olho",Enum.PartType.Block,Color3.fromRGB(187,76,255),0)
-                    eyes[n].Size=Vector3.new(0.075,0.13,0.28)
+                    eyes[n].Size=Vector3.new(0.08,0.105,0.25)
                     eyes[n].Material=Enum.Material.Neon
                 end
-                local nose=detail("Nariz canino",Enum.PartType.Block,Color3.fromRGB(12,11,17),0)
-                nose.Size=Vector3.new(0.48,0.29,0.19)
+                
                 for n=1,4 do
                     local front=n<=2
                     surface("upper"..n,{{-0.32,0,0.25,0.28},{0.15,0,0.28,0.29}},dark)
@@ -1649,12 +1657,12 @@ do
                     pose("trunk",cf)
                     pose("neck",cf*CFrame.new(0,0.25,-1.8))
                     local face=cf*CFrame.new(0,1.12,-3.25)
-                    pose("head",face); pose("jaw",face*CFrame.new(0,-0.49,0)*CFrame.Angles(-leap*0.28,0,0))
-                    nose.CFrame=face*CFrame.new(0,-0.22,-2.28)
+                    pose("head",face); pose("brow",face); pose("nose",face)
+                    pose("jaw",face*CFrame.new(0,-0.43,0)*CFrame.Angles(-leap*0.28,0,0))
                     for n=1,2 do
                         local side=n==1 and -1 or 1
-                        pose("ear"..n,face)
-                        eyes[n].CFrame=face*CFrame.new(side*0.65,0.25,-0.54)*CFrame.Angles(0,side*0.45,side*0.12)
+                        pose("ear"..n,face); pose("cheek"..n,face)
+                        eyes[n].CFrame=face*CFrame.new(side*0.72,0.34,-0.62)*CFrame.Angles(0,side*0.65,side*0.16)
                     end
                     pose("tail",cf*CFrame.new(0,0.35,2.35)*CFrame.Angles(0,math.sin(now*3)*0.18,0))
                     for n=1,4 do
