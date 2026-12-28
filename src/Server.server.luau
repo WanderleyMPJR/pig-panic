@@ -1449,6 +1449,9 @@ do
             local skeletonFacing=Vector3.new(0,0,1)
             local skeletonPosition=home
             local skeletonEffects: (string,Vector3,Vector3)->() = function() end
+            local golemAttack="slam"
+            local golemAttackStart=-100
+            local golemEffects: (Vector3)->() = function() end
             local orcAttack="horizontal"
             local orcAttackStart=-100
             local orcEnraged=false
@@ -1555,6 +1558,94 @@ do
                             local grip = hands[i].CFrame*CFrame.Angles(-0.65,0,0)
                             club.CFrame = grip*CFrame.new(0,0,-0.7)*CFrame.Angles(0,math.pi/2,0)
                             clubHead.CFrame = grip*CFrame.new(0,0,-1.65)*CFrame.Angles(math.pi/2,0,0)
+                        end
+                    end
+                end
+            elseif spec.Name == "Stone Golem" then
+                -- Angular stone slabs and wedges only: no spheres or cylinders.
+                local stone=Color3.fromRGB(91,96,103)
+                local slate=Color3.fromRGB(59,66,75)
+                local lightStone=Color3.fromRGB(125,129,133)
+                local moss=Color3.fromRGB(53,98,55)
+                local mossLight=Color3.fromRGB(91,139,65)
+                local violet=Color3.fromRGB(178,78,255)
+                local chunks={}
+                local function chunk(name,size,color,offset,material)
+                    local p=detail(name,Enum.PartType.Block,color,0)
+                    p.Size=size; p.Material=material or Enum.Material.Slate
+                    table.insert(chunks,{p,offset})
+                    return p
+                end
+                local function facet(name,size,color,offset)
+                    local p=Instance.new("WedgePart")
+                    p.Name=name; p.Size=size; p.Color=color; p.Material=Enum.Material.Slate
+                    p.Anchored=true; p.CanCollide=false; p.CanTouch=false; p.CanQuery=false; p.Parent=body
+                    table.insert(chunks,{p,offset})
+                    return p
+                end
+                chunk("Tronco macico de rocha",Vector3.new(3.7,2.7,2.1),stone,CFrame.new(0,0.65,0))
+                chunk("Peito blindado",Vector3.new(4.15,1.4,2.4),lightStone,CFrame.new(0,1.1,-0.05))
+                chunk("Abdomen de placas",Vector3.new(2.7,1.5,1.8),slate,CFrame.new(0,-0.8,0))
+                chunk("Pescoco de pedra",Vector3.new(1.45,0.6,1.2),slate,CFrame.new(0,2.18,0))
+                chunk("Cabeca de granito",Vector3.new(2.05,1.45,1.55),stone,CFrame.new(0,2.82,-0.25))
+                chunk("Mandibula de pedra",Vector3.new(1.92,0.45,1.37),slate,CFrame.new(0,2.16,-0.36))
+                chunk("Testa angular",Vector3.new(2.18,0.38,1.52),lightStone,CFrame.new(0,3.36,-0.23))
+                for n=1,2 do
+                    local side=n==1 and -1 or 1
+                    chunk("Olho violeta",Vector3.new(0.34,0.29,0.12),violet,CFrame.new(side*0.55,2.92,-1.08),Enum.Material.Neon)
+                    chunk("Ornamento do olho",Vector3.new(0.54,0.14,0.19),slate,CFrame.new(side*0.55,3.12,-1.05))
+                    facet("Bochecha facetada",Vector3.new(0.72,0.61,0.52),lightStone,CFrame.new(side*0.83,2.55,-0.77)*CFrame.Angles(0,side*0.35,0))
+                    facet("Ombro colossal",Vector3.new(1.85,1.2,1.8),lightStone,CFrame.new(side*2.5,1.25,0)*CFrame.Angles(0,0,side*0.24))
+                    chunk("Braco de pedra",Vector3.new(1.38,1.65,1.45),stone,CFrame.new(side*2.55,0.1,0))
+                    chunk("Antebraco macico",Vector3.new(1.55,1.65,1.6),slate,CFrame.new(side*2.62,-1.18,-0.08))
+                    chunk("Punho rochoso",Vector3.new(1.76,0.92,1.7),lightStone,CFrame.new(side*2.63,-2.1,-0.15))
+                    chunk("Coxa monolitica",Vector3.new(1.42,1.75,1.6),stone,CFrame.new(side*1.02,-1.8,0.1))
+                    chunk("Canela de rocha",Vector3.new(1.3,1.35,1.45),slate,CFrame.new(side*1.04,-3.07,-0.1))
+                    chunk("Pe largo",Vector3.new(1.55,0.65,2.0),lightStone,CFrame.new(side*1.04,-3.8,-0.38))
+                    facet("Musgo sobre ombro",Vector3.new(1.5,0.19,1.28),moss,CFrame.new(side*2.5,1.88,-0.1))
+                    chunk("Musgo nas costas",Vector3.new(1.08,0.21,1.02),mossLight,CFrame.new(side*1.02,1.84,0.5))
+                    chunk("Musgo no antebraco",Vector3.new(0.9,0.16,0.84),moss,CFrame.new(side*2.6,-0.8,-0.08))
+                end
+                for n=1,4 do
+                    facet("Fratura de rocha",Vector3.new(0.18,0.82,0.1),slate,CFrame.new(-1.1+(n-1)*0.7,0.78,-1.24)*CFrame.Angles(0,0,(n%2==0 and 1 or -1)*0.3))
+                    chunk("Veio magico violeta",Vector3.new(0.09,0.65,0.07),violet,CFrame.new(-0.95+(n-1)*0.61,0.32,-1.23),Enum.Material.Neon)
+                end
+                golemEffects=function(at)
+                    local anchor=Instance.new("Part")
+                    anchor.Name="Impacto do Golem"; anchor.Anchored=true; anchor.Transparency=1
+                    anchor.CanCollide=false; anchor.CanTouch=false; anchor.CanQuery=false
+                    anchor.Size=Vector3.new(0.2,0.2,0.2); anchor.Position=at; anchor.Parent=folder
+                    local particles=Instance.new("ParticleEmitter")
+                    particles.Rate=0; particles.Speed=NumberRange.new(6,16)
+                    particles.Lifetime=NumberRange.new(0.3,0.7)
+                    particles.Size=NumberSequence.new({NumberSequenceKeypoint.new(0,0.65),NumberSequenceKeypoint.new(1,0)})
+                    particles.Color=ColorSequence.new(stone,slate)
+                    particles.Parent=anchor; particles:Emit(24)
+                    task.delay(1,function() anchor:Destroy() end)
+                end
+                render=function(position,facing,now,moving,chasing,nextAttack)
+                    local cf=CFrame.lookAt(Vector3.new(position.X,4.3,position.Z),Vector3.new(position.X,4.3,position.Z)+facing)
+                    local age=now-golemAttackStart
+                    local swing=0
+                    if age>=0 and age<0.4 then swing=-0.5*age/0.4
+                    elseif age>=0.4 and age<0.95 then swing=-0.5+1.8*(age-0.4)/0.55
+                    elseif age>=0.95 and age<1.35 then swing=1.3*(1-(age-0.95)/0.4) end
+                    local walk=moving and math.sin(now*4.2+index)*0.18 or 0
+                    body.CFrame=cf; body.Size=Vector3.new(6.8,8.5,3.8)
+                    for _,entry in ipairs(chunks) do
+                        local part=entry[1]
+                        local offset=entry[2]
+                        local x=offset.Position.X
+                        local y=offset.Position.Y
+                        if math.abs(x)>1.8 and y<1.8 and y>-2.8 then
+                            local side=x<0 and -1 or 1
+                            local pivot=cf*CFrame.new(side*2.45,1.45,0)
+                            part.CFrame=pivot*CFrame.Angles(side==1 and swing or -0.08,0,0)*CFrame.new(-side*2.45,-1.45,0)*offset
+                        elseif math.abs(x)>0.6 and y< -1.7 then
+                            local side=x<0 and -1 or 1
+                            part.CFrame=cf*CFrame.new(side*1.02,-1.5,0)*CFrame.Angles(walk*side,0,0)*CFrame.new(-side*1.02,1.5,0)*offset
+                        else
+                            part.CFrame=cf*offset
                         end
                     end
                 end
@@ -2237,7 +2328,11 @@ do
                         if nearest <= 4 then
                             goal = position
                             if victim and now >= nextAttack then
-                                nextAttack = now+(spec.Name=="Orc" and (orcEnraged and 1.4 or 2.1) or 2)
+                                nextAttack = now+(spec.Name=="Stone Golem" and 2.8 or spec.Name=="Orc" and (orcEnraged and 1.4 or 2.1) or 2)
+                                if spec.Name=="Stone Golem" then
+                                    golemAttack=({"slam","smash","sweep"})[(math.floor(now*10)+index)%3+1]
+                                    golemAttackStart=now
+                                end
                                 if spec.Name=="Orc" then
                                     orcAttack=({"horizontal","crush","charge"})[(math.floor(now*10)+index)%3+1]
                                     orcAttackStart=now
@@ -2250,7 +2345,7 @@ do
                                     if skeletonAttack=="bash" then skeletonEffects("block",position+Vector3.new(0,3,0),facing) end
                                 end
                                 if spec.Speed then
-                                    impactAt = now+(spec.Name == "Skeleton Warrior" and 0.66 or spec.Name=="Orc" and 0.72 or 0.62)
+                                    impactAt = now+(spec.Name=="Stone Golem" and 0.95 or spec.Name == "Skeleton Warrior" and 0.66 or spec.Name=="Orc" and 0.72 or 0.62)
                                     impactVictim = victim
                                 else
                                     victim:TakeDamage(spec.Damage)
@@ -2272,7 +2367,15 @@ do
                     if impactVictim and now >= impactAt then
                         local root = impactVictim.Parent and impactVictim.Parent:FindFirstChild("HumanoidRootPart")
                         if root and root:IsA("BasePart") and impactVictim.Health > 0 and inside(root.Position) and (root.Position-position).Magnitude <= 5 then
-                            if spec.Name=="Orc" then
+                            if spec.Name=="Stone Golem" then
+                                local amount=({slam=65,smash=80,sweep=55})[golemAttack] or 65
+                                impactVictim:TakeDamage(amount)
+                                golemEffects(root.Position)
+                                if golemAttack=="smash" or golemAttack=="sweep" then
+                                    local away=Vector3.new(root.Position.X-position.X,0,root.Position.Z-position.Z)
+                                    if away.Magnitude>0.1 then root.AssemblyLinearVelocity=away.Unit*20+Vector3.new(0,10,0) end
+                                end
+                            elseif spec.Name=="Orc" then
                                 local amount=({horizontal=40,crush=55,charge=35})[orcAttack] or 40
                                 if orcEnraged then amount=math.floor(amount*1.2+0.5) end
                                 impactVictim:TakeDamage(amount)
@@ -2358,8 +2461,12 @@ do
         Name="Orc", Level=25, Health=900, Damage=40,
         XP=160, Coins=110, Respawn=30, Speed=6,
     })
+    spawnTerritory(FOREST+Vector3.new(39,1.7,38),19,5,{
+        Name="Stone Golem", Level=40, Health=1500, Damage=65,
+        XP=260, Coins=180, Respawn=40, Speed=4,
+    })
 end
--- One remaining clearing is reserved for the Golem.
+-- All six woodland NPC clearings populated.
 
 -- Legacy arena architecture removed.
 pavilion("Centro de clonagem", Config.LAB_POS, 30, 26, cyan)
