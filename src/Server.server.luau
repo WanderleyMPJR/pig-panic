@@ -1403,6 +1403,7 @@ prompt(back,"Voltar","Cidade principal",function(player)
     if within(player,back.Position,12) then forestTravel(player,Config.ARENA_PVE_POS+Vector3.new(0,4,-10)) end
 end)
 -- Reusable server-owned territorial NPC controller.
+local forestTargets: {[BasePart]: {inside: (Vector3)->boolean, hit: (Player)->()}} = {}
 do
     local function spawnTerritory(center: Vector3, radius: number, count: number, spec: any)
         local rng = Random.new()
@@ -1419,14 +1420,34 @@ do
             local body = Instance.new("Part")
             body.Name = spec.Name
             body.Shape = Enum.PartType.Ball
-            body.Size = Vector3.new(3.5, 2.6, 3.5)
+            body.Size = Vector3.new(4.2, 2.4, 3.8)
             body.Color = spec.Color
             body.Material = Enum.Material.SmoothPlastic
-            body.Transparency = 0.35
+            body.Transparency = 0.22
             body.Anchored = true
             body.CanCollide = false
             body.Position = home
             body.Parent = folder
+            body.CanTouch = false
+            local function detail(name: string, size: Vector3, color: Color3, transparency: number): Part
+                local p = Instance.new("Part")
+                p.Name = name
+                p.Shape = Enum.PartType.Ball
+                p.Size = size
+                p.Color = color
+                p.Transparency = transparency
+                p.Material = Enum.Material.SmoothPlastic
+                p.Anchored = true
+                p.CanCollide = false
+                p.CanTouch = false
+                p.CanQuery = false
+                p.Parent = body
+                return p
+            end
+            local core = detail("Gel interno",Vector3.new(2.7,1.5,2.5),Color3.fromRGB(48,174,63),0.4)
+            local eyeL = detail("Olho",Vector3.new(0.38,0.55,0.23),Color3.fromRGB(15,35,23),0)
+            local eyeR = detail("Olho",eyeL.Size,eyeL.Color,0)
+            local shine = detail("Brilho gelatina",Vector3.new(1.05,0.25,0.5),Color3.fromRGB(220,255,220),0.3)
             local hp = spec.Health
             local gui = Instance.new("BillboardGui")
             gui.Size = UDim2.fromOffset(110, 38)
@@ -1455,22 +1476,15 @@ do
                 fill.Size = UDim2.fromScale(hp/spec.Health, 1)
             end
             healthUI()
-            local hit = Instance.new("ProximityPrompt")
-            hit.ActionText = "Atacar"
-            hit.ObjectText = spec.Name
-            hit.MaxActivationDistance = 6
-            hit.RequiresLineOfSight = false
-            hit.Parent = body
             local alive = true
-            hit.Triggered:Connect(function(player)
-                local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-                local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+            forestTargets[body] = {inside = inside, hit = function(player: Player)
                 local d = profiles[player]
-                if not alive or not d or not hum or hum.Health <= 0 or not root or not root:IsA("BasePart") or not inside(root.Position) or not within(player,body.Position,6) or throttled(player,"ForestAttack",0.65) then return end
+                if not alive or not d then return end
                 hp = math.max(0,hp-20)
                 healthUI()
                 if hp == 0 then
                     alive = false
+                    forestTargets[body] = nil
                     body:Destroy()
                     d.Coins += spec.Coins
                     gainXP(getMini(player),spec.XP)
@@ -1478,13 +1492,14 @@ do
                     push(player,"Slime derrotado! +10 moedas, +15 XP")
                     task.delay(spec.Respawn,function() if folder.Parent then spawnOne(index) end end)
                 end
-            end)
+            end}
             task.spawn(function()
                 local position = home
                 local goal = home
                 local nextWander = 0
                 local nextAttack = 0
                 local chasing = false
+                local facing = Vector3.new(0,0,1)
                 while alive and body.Parent do
                     local dt = task.wait(0.1)
                     if not alive or not body.Parent then break end
@@ -1525,17 +1540,26 @@ do
                     end
                     local delta = goal-position
                     if delta.Magnitude > 0.05 then
+                        facing = delta.Unit
                         position += delta.Unit*math.min(delta.Magnitude,dt*5)
                     end
                     local offset = position-center
                     if offset.Magnitude > radius then position = center+offset.Unit*radius end
-                    body.Position = position+Vector3.new(0,math.abs(math.sin(now*5))*0.35,0)
+                    local pulse = math.sin(now*7 + index)
+                    local height = 2.35 + pulse*0.38
+                    body.Size = Vector3.new(4.2-pulse*0.35,height,3.8-pulse*0.3)
+                    local p = Vector3.new(position.X,0.35+height/2+math.max(0,pulse)*0.28,position.Z)
+                    body.CFrame = CFrame.lookAt(p,p+facing)
+                    core.CFrame = body.CFrame*CFrame.new(0,-0.15,0)
+                    eyeL.CFrame = body.CFrame*CFrame.new(-0.65,0.12,-1.7)
+                    eyeR.CFrame = body.CFrame*CFrame.new(0.65,0.12,-1.7)
+                    shine.CFrame = body.CFrame*CFrame.new(-0.8,height*0.35,-0.8)
                 end
             end)
         end
         for i=1,count do spawnOne(i) end
     end
-    spawnTerritory(FOREST+Vector3.new(-32,1.7,-48),16,5,{
+    spawnTerritory(FOREST+Vector3.new(-39,1.7,-33),10,5,{
         Name="Slime", Color=Color3.fromRGB(91,230,85), Health=100,
         Damage=5, XP=15, Coins=10, Respawn=10,
     })
@@ -1751,6 +1775,24 @@ actionRemote.OnServerEvent:Connect(function(player, action: any, value: any)
     elseif action == "DailyReward" then claimDaily(player)
     elseif action == "PvE" then beginPvE(player)
     elseif action == "PvP" then queuePvP(player)
+    elseif action == "ForestAttack" then
+        local char = player.Character
+        local root = char and char:FindFirstChild("HumanoidRootPart")
+        local hum = char and char:FindFirstChildOfClass("Humanoid")
+        if not root or not root:IsA("BasePart") or not hum or hum.Health <= 0 then return end
+        local closest: BasePart? = nil
+        local best = 7
+        for body, target in pairs(forestTargets) do
+            local delta = body.Position-root.Position
+            if target.inside(root.Position) and delta.Magnitude < best and root.CFrame.LookVector:Dot(delta.Unit) > 0.15 then
+                closest = body
+                best = delta.Magnitude
+            end
+        end
+        if closest and not throttled(player,"ForestAttack",0.65) then
+            local target = forestTargets[closest]
+            if target then target.hit(player) end
+        end
     elseif action == "Train" and typeof(value) == "string" then train(player, value)
     end
 end)

@@ -9,6 +9,13 @@ local config = require(ReplicatedStorage:WaitForChild("MiniMeShared"):WaitForChi
 local remotes = ReplicatedStorage:WaitForChild("MiniMeRemotes")
 local actionRemote = remotes:WaitForChild("Action")
 local updateRemote = remotes:WaitForChild("Update")
+local UserInputService = game:GetService("UserInputService")
+UserInputService.InputBegan:Connect(function(input, processed)
+    if processed or UserInputService:GetFocusedTextBox() then return end
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.KeyCode == Enum.KeyCode.ButtonR2 then
+        (actionRemote :: RemoteEvent):FireServer("ForestAttack")
+    end
+end)
 
 local gui = Instance.new("ScreenGui")
 gui.Name = "MiniMeHUD"
