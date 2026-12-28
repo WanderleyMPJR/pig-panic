@@ -1416,7 +1416,7 @@ do
         end
         local function spawnOne(index: number)
             local angle = -math.pi/2 + (index-1) * math.pi * 2 / count
-            local formationRadius = radius*0.65
+            local formationRadius = radius*(spec.Name == "Shadow Wolf" and 0.78 or 0.65)
             local home = center + Vector3.new(math.cos(angle)*formationRadius, 0, math.sin(angle)*formationRadius)
             local body = Instance.new("Part")
             body.Name = spec.Name
@@ -1548,12 +1548,17 @@ do
                     end
                 end
             elseif spec.Name == "Shadow Wolf" then
-                local fur = Color3.fromRGB(39,35,51)
+                local fur = Color3.fromRGB(25,23,33)
                 local mane = Color3.fromRGB(24,23,33)
                 local grey = Color3.fromRGB(66,60,77)
                 local function piece(name,size,color,shape)
-                    local p=detail(name,shape or Enum.PartType.Ball,color,0)
+                    local p=detail(name,shape or Enum.PartType.Block,color,0)
                     p.Size=size
+                    if not shape then
+                        local mesh=Instance.new("SpecialMesh")
+                        mesh.MeshType=Enum.MeshType.Sphere
+                        mesh.Parent=p
+                    end
                     return p
                 end
                 local function spike(name,size,color)
@@ -1585,31 +1590,57 @@ do
                     paws[i]=piece("Pata",Vector3.new(0.53,0.32,0.72),mane)
                     claws[i]=piece("Garras",Vector3.new(0.38,0.13,0.27),Color3.fromRGB(161,153,175))
                 end
+                local tufts={}
+                for i=1,24 do
+                    local shade=i%3==0 and grey or (i%3==1 and fur or mane)
+                    tufts[i]=spike("Mecha de pelo",Vector3.new(0.38,0.68,1.05),shade)
+                end
+                local ribs={}
+                for i=1,6 do ribs[i]=spike("Flanco angular",Vector3.new(0.55,1.1,1.05),fur) end
+                local tailFur={}
+                for i=1,5 do tailFur[i]=spike("Pelo da cauda",Vector3.new(0.48,0.55,0.85),mane) end
                 local aura=Instance.new("ParticleEmitter")
                 aura.Color=ColorSequence.new(Color3.fromRGB(130,48,210),Color3.fromRGB(47,24,79))
-                aura.Rate=5; aura.Lifetime=NumberRange.new(0.5,1); aura.Speed=NumberRange.new(0.3,0.8)
+                aura.Rate=9; aura.Lifetime=NumberRange.new(0.5,1); aura.Speed=NumberRange.new(0.3,0.8)
                 aura.Size=NumberSequence.new(0.35,0); aura.Transparency=NumberSequence.new(0.45,1)
                 aura.LightEmission=0.35; aura.Parent=torso
+                local scale=1.5
+                for _,part in ipairs(body:GetChildren()) do
+                    if part:IsA("BasePart") then part.Size*=scale end
+                end
                 render=function(position,facing,now,moving,chasing,nextAttack)
                     local t=2-(nextAttack-now)
                     local prep=t>=0 and t<0.35 and math.sin(t/0.35*math.pi/2) or 0
                     local leap=t>=0.35 and t<0.85 and math.sin((t-0.35)/0.5*math.pi) or 0
                     local bite=t>=0.35 and t<0.85 and math.sin((t-0.35)/0.5*math.pi) or 0
                     local breath=math.sin(now*2+index)*0.05
-                    local p=Vector3.new(position.X,1.95+breath-prep*0.25+leap*0.85,position.Z)
-                    body.Size=Vector3.new(2,3,4.6)
+                    local p=Vector3.new(position.X,0.35+1.6*1.5+breath-prep*0.25+leap*0.85,position.Z)
+                    body.Size=Vector3.new(3,4.5,6.9)
                     body.CFrame=CFrame.lookAt(p,p+facing)
                     local cf=body.CFrame*CFrame.Angles(-prep*0.13+leap*0.12,0,0)
                     torso.CFrame=cf
                     chest.CFrame=cf*CFrame.new(0,0.12,-0.95)
                     rump.CFrame=cf*CFrame.new(0,-0.05,1.1)
-                    neck.CFrame=cf*CFrame.new(0,0.65,-1.45)*CFrame.Angles(-0.4,0,0)
-                    local face=cf*CFrame.new(0,0.95,-2.05)*CFrame.Angles(bite*0.18,0,0)
+                    neck.CFrame=cf*CFrame.new(0,0.48,-1.45)*CFrame.Angles(-0.4,0,0)
+                    local face=cf*CFrame.new(0,0.65,-2.05)*CFrame.Angles(bite*0.18,0,0)
                     head.CFrame=face
                     muzzle.CFrame=face*CFrame.new(0,-0.25,-0.83)
                     jaw.CFrame=face*CFrame.new(0,-0.48-bite*0.2,-0.75)*CFrame.Angles(-bite*0.35,0,0)
                     nose.CFrame=face*CFrame.new(0,-0.13,-1.5)
                     tail.CFrame=cf*CFrame.new(0,0.05,2.15)*CFrame.Angles(-0.35,math.sin(now*4)*0.28,0)
+                    for i=1,24 do
+                        local row=math.floor((i-1)/6)
+                        local col=(i-1)%6
+                        local angle=(col-2.5)*0.48
+                        tufts[i].CFrame=cf*CFrame.new(math.sin(angle)*0.82,math.cos(angle)*0.9,-1.45+row*0.8)*CFrame.Angles(-0.5,0,-angle)
+                    end
+                    for i=1,6 do
+                        local side=i%2==0 and 1 or -1
+                        ribs[i].CFrame=cf*CFrame.new(side*0.68,-0.1,-0.9+math.floor((i-1)/2)*0.8)*CFrame.Angles(0,side*0.35,side*0.45)
+                    end
+                    for i=1,5 do
+                        tailFur[i].CFrame=tail.CFrame*CFrame.new((i%2==0 and 1 or -1)*0.22,0.12,-0.65+i*0.29)*CFrame.Angles(-0.5,0,0)
+                    end
                     for i=1,2 do
                         local side=i==1 and -1 or 1
                         ears[i].CFrame=face*CFrame.new(side*0.48,0.76,0.15)*CFrame.Angles(0,math.pi,side*0.2)
@@ -1631,6 +1662,12 @@ do
                         lower[i].CFrame=shin*CFrame.new(0,-0.35,0)
                         paws[i].CFrame=shin*CFrame.new(0,-0.73,-0.12)
                         claws[i].CFrame=paws[i].CFrame*CFrame.new(0,-0.04,-0.32)
+                    end
+                    for _,part in ipairs(body:GetChildren()) do
+                        if part:IsA("BasePart") then
+                            local rel=body.CFrame:ToObjectSpace(part.CFrame)
+                            part.CFrame=body.CFrame*CFrame.new(rel.Position*scale)*rel.Rotation
+                        end
                     end
                 end
             else
