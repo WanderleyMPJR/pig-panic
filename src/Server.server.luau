@@ -1480,8 +1480,11 @@ do
     -- Two wall-mounted boards in front of the north spectator stands.
     -- Show global Top 100 in ten readable pages, rotating every eight seconds.
     local rankingBoards={}
-    local function makeRankingBoard(title,x,accent)
-        local backing=piece(title.." suporte",Vector3.new(22,17,0.8),Vector3.new(x,12,50),Color3.fromRGB(16,25,46),Enum.Material.Metal)
+    local function makeRankingBoard(title,z,accent)
+        -- Mount both displays on the INSIDE of the gym's lateral wall,
+        -- outside the circular battle floor and clear of every fighting court.
+        local backing=piece(title.." suporte",Vector3.new(0.8,17,22),Vector3.new(-84.5,12,z),Color3.fromRGB(16,25,46),Enum.Material.Metal)
+        backing.CFrame=CFrame.new(backing.Position)*CFrame.Angles(0,math.rad(-90),0)
         backing.CanCollide=false
         local screen=Instance.new("SurfaceGui")
         screen.Name="Ranking Top 100"; screen.Face=Enum.NormalId.Front
@@ -1505,8 +1508,8 @@ do
         footer.TextSize=25; footer.Text="TOP 100  •  PAGINA 1/10"; footer.Parent=frame
         return {body=body,footer=footer}
     end
-    rankingBoards.wins=makeRankingBoard("MAIS VITORIAS",-29,gold)
-    rankingBoards.level=makeRankingBoard("MAIS FORTES",29,blue)
+    rankingBoards.wins=makeRankingBoard("MAIS VITORIAS",-18,gold)
+    rankingBoards.level=makeRankingBoard("MAIS FORTES",18,blue)
     local winsOrdered=nil
     local levelOrdered=nil
     if not RunService:IsStudio() then
