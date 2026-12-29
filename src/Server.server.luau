@@ -1601,36 +1601,59 @@ do
     end)
     -- Main-city portal architecture (the city interaction is declared earlier).
     local gate=Config.ARENA_PVP_POS
-    -- Elegant monochrome graphite frame; blue is reserved for the portal energy.
+    -- Symmetrical, straight dark-blue PvP gateway with crossed-sword crest.
+    local frameBlue=Color3.fromRGB(13,31,66)
+    local deepBlue=Color3.fromRGB(5,18,43)
+    local steel=Color3.fromRGB(105,132,169)
+    local glowBlue=Color3.fromRGB(24,83,190)
     for _,side in ipairs({-1,1}) do
-        local column=part("Portal PvP coluna elegante",Vector3.new(1.35,8.2,1.55),Vector3.new(gate.X+side*4.2,4.1,gate.Z),Color3.fromRGB(48,58,76),Enum.Material.Metal)
+        local column=part("Portal PvP coluna reta",Vector3.new(1.35,8.4,1.5),Vector3.new(gate.X+side*4.15,4.2,gate.Z),frameBlue,Enum.Material.Metal)
         column.CanCollide=true
-        local inset=part("Portal PvP detalhe coluna",Vector3.new(0.12,6.4,0.12),Vector3.new(gate.X+side*4.2,4.1,gate.Z-0.82),Color3.fromRGB(155,174,198),Enum.Material.Metal)
-        inset.CanCollide=false; inset.CanTouch=false
+        local trim=part("Portal PvP friso metalico",Vector3.new(0.12,7.6,0.12),Vector3.new(gate.X+side*4.15,4.2,gate.Z-0.78),steel,Enum.Material.Metal)
+        trim.CanCollide=false; trim.CanTouch=false
+        local rune=part("Portal PvP luz coluna",Vector3.new(0.16,5.6,0.16),Vector3.new(gate.X+side*3.72,4.2,gate.Z-0.8),glowBlue,Enum.Material.Neon)
+        rune.CanCollide=false; rune.CanTouch=false
     end
-    local arch=part("Portal PvP arco elegante",Vector3.new(10.4,1.15,1.8),Vector3.new(gate.X,8.35,gate.Z),Color3.fromRGB(48,58,76),Enum.Material.Metal)
+    local arch=part("Portal PvP travessa reta",Vector3.new(9.65,1.2,1.7),Vector3.new(gate.X,8.45,gate.Z),frameBlue,Enum.Material.Metal)
     arch.CanCollide=true
-    local cityGlow=part("Portal PvP passagem azul",Vector3.new(6.1,6.5,0.28),Vector3.new(gate.X,3.5,gate.Z),Color3.fromRGB(35,145,255),Enum.Material.Neon)
-    cityGlow.Transparency=0.38; cityGlow.CanCollide=false; cityGlow.CanTouch=false
-    local blueLight=Instance.new("PointLight")
-    blueLight.Color=Color3.fromRGB(65,160,255); blueLight.Range=18; blueLight.Brightness=1.8; blueLight.Parent=cityGlow
-    local cityTitle=part("Portal PvP titulo suporte",Vector3.new(0.2,0.2,0.2),Vector3.new(gate.X,10,gate.Z),charcoal)
-    cityTitle.Transparency=1; cityTitle.CanCollide=false
-    sign(cityTitle,"GINÁSIO PvP")
-    -- Elegant PvP entrance: restrained graphite, brushed-silver details and blue energy.
-    local portalBase=part("Portal PvP plataforma",Vector3.new(14,0.35,7),Vector3.new(gate.X,0.15,gate.Z+1.5),Color3.fromRGB(39,49,65),Enum.Material.Metal)
-    portalBase.CanCollide=true
-    local crown=part("Portal PvP acabamento superior",Vector3.new(11,0.28,1.7),Vector3.new(gate.X,9.05,gate.Z),Color3.fromRGB(164,184,207),Enum.Material.Metal)
+    local crown=part("Portal PvP filete superior",Vector3.new(10.2,0.18,1.85),Vector3.new(gate.X,9.15,gate.Z),steel,Enum.Material.Metal)
     crown.CanCollide=false; crown.CanTouch=false
-    local subtitle=part("Portal PvP subtitulo suporte",Vector3.new(0.2,0.2,0.2),Vector3.new(gate.X,10.0,gate.Z),charcoal)
-    subtitle.Transparency=1; subtitle.CanCollide=false; subtitle.CanTouch=false
-    sign(subtitle,"ARENA PvP")
-    local approach=part("Portal PvP caminho",Vector3.new(9,0.16,7),Vector3.new(gate.X,0.12,gate.Z+7),Color3.fromRGB(54,66,84),Enum.Material.Metal)
+    -- Blue energy curtain: perfectly vertical, centered and aligned with the frame.
+    local cityGlow=part("Portal PvP passagem azul escuro",Vector3.new(6.25,6.7,0.24),Vector3.new(gate.X,3.55,gate.Z+0.88),Color3.fromRGB(10,48,125),Enum.Material.Neon)
+    cityGlow.Transparency=0.22; cityGlow.CanCollide=false; cityGlow.CanTouch=false
+    cityGlow.CanQuery=false
+    local blueLight=Instance.new("PointLight")
+    blueLight.Color=Color3.fromRGB(38,105,230); blueLight.Range=14; blueLight.Brightness=1.25; blueLight.Parent=cityGlow
+    local cityTitle=part("Portal PvP titulo suporte",Vector3.new(0.2,0.2,0.2),Vector3.new(gate.X,10.2,gate.Z),charcoal)
+    cityTitle.Transparency=1; cityTitle.CanCollide=false; cityTitle.CanTouch=false
+    sign(cityTitle,"GINÁSIO PvP")
+    local portalBase=part("Portal PvP plataforma",Vector3.new(12.5,0.32,6.5),Vector3.new(gate.X,0.16,gate.Z+1.4),deepBlue,Enum.Material.Metal)
+    portalBase.CanCollide=true
+    local approach=part("Portal PvP caminho",Vector3.new(8.5,0.14,6.5),Vector3.new(gate.X,0.1,gate.Z+7),Color3.fromRGB(24,37,62),Enum.Material.Metal)
     approach.CanCollide=true
     for index=1,2 do
-        local stripe=part("Portal PvP guia azul",Vector3.new(7,0.06,0.12),Vector3.new(gate.X,0.23,gate.Z+4+index*2),Color3.fromRGB(55,155,255),Enum.Material.Neon)
+        local stripe=part("Portal PvP guia azul escuro",Vector3.new(7,0.055,0.1),Vector3.new(gate.X,0.2,gate.Z+3+index*2),glowBlue,Enum.Material.Neon)
         stripe.CanCollide=false; stripe.CanTouch=false
     end
+    -- Crossed swords crest, centered above the portal. Each blade is a clean
+    -- tapered-looking metal bar with a crossguard, grip and pommel.
+    local crestY=11.7
+    for _,side in ipairs({-1,1}) do
+        local angle=math.rad(side*42)
+        local blade=part("Portal PvP espada lamina",Vector3.new(0.34,3.6,0.22),Vector3.new(gate.X+side*0.72,crestY,gate.Z-0.25),steel,Enum.Material.Metal)
+        blade.CFrame=CFrame.new(blade.Position)*CFrame.Angles(0,0,-angle)
+        blade.CanCollide=false; blade.CanTouch=false
+        local guard=part("Portal PvP espada guarda",Vector3.new(1.45,0.2,0.3),Vector3.new(gate.X+side*0.72,crestY-1.15,gate.Z-0.25),frameBlue,Enum.Material.Metal)
+        guard.CFrame=CFrame.new(guard.Position)*CFrame.Angles(0,0,-angle)
+        guard.CanCollide=false; guard.CanTouch=false
+        local grip=part("Portal PvP espada cabo",Vector3.new(0.3,0.9,0.28),Vector3.new(gate.X+side*0.72,crestY-2.1,gate.Z-0.25),Color3.fromRGB(75,48,35),Enum.Material.Wood)
+        grip.CFrame=CFrame.new(grip.Position)*CFrame.Angles(0,0,-angle)
+        grip.CanCollide=false; grip.CanTouch=false
+        local pommel=part("Portal PvP espada pomo",Vector3.new(0.46,0.46,0.34),Vector3.new(gate.X+side*0.72,crestY-2.62,gate.Z-0.25),steel,Enum.Material.Metal)
+        pommel.Shape=Enum.PartType.Ball; pommel.CanCollide=false; pommel.CanTouch=false
+    end
+    local swordCenter=part("Portal PvP emblema espadas",Vector3.new(0.5,0.5,0.35),Vector3.new(gate.X,crestY-0.15,gate.Z-0.55),Color3.fromRGB(21,67,145),Enum.Material.Neon)
+    swordCenter.Shape=Enum.PartType.Ball; swordCenter.CanCollide=false; swordCenter.CanTouch=false
 
 end
 -- Independent PvE woodland, not a numbered progression world.
