@@ -639,8 +639,18 @@ local function claimDaily(player: Player)
     d.Coins += Config.DAILY_LOGIN_REWARD
     push(player, "Recompensa diaria: +" .. tostring(Config.DAILY_LOGIN_REWARD) .. " moedas. Sem sequencia obrigatoria!")
 end
--- Mundo criado automaticamente ao abrir Play em qualquer Baseplate.
--- Natural grass is the default terrain wherever no plaza, road, building or park surface overrides it.
+-- The default Roblox Studio Baseplate and our generated Base were coplanar.
+-- Their overlapping surfaces cause map-wide z-fighting (gray/green flashing).
+-- Remove ONLY the unmodified starter Baseplate; never touch authored plaza,
+-- roads, parks, buildings, PvP or any other custom floor.
+local starterBaseplate=workspace:FindFirstChild("Baseplate")
+if starterBaseplate and starterBaseplate:IsA("BasePart")
+    and starterBaseplate.Anchored
+    and starterBaseplate.Size.X>=250 and starterBaseplate.Size.Z>=250
+    and math.abs(starterBaseplate.Position.X)<2 and math.abs(starterBaseplate.Position.Z)<2 then
+    starterBaseplate:Destroy()
+end
+-- Exactly one continuous grass base under all existing authored surfaces.
 part("Base", Vector3.new(275, 1, 250), Vector3.new(0, -0.5, 0), Color3.fromRGB(90,139,77), Enum.Material.Grass)
 -- Campus foundation: preserve all existing interaction coordinates.
 local Lighting = game:GetService("Lighting")
