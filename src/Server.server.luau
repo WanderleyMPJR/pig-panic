@@ -1477,11 +1477,99 @@ do
     local queueAnchor=piece("Ginasio terminal duelos",Vector3.new(7,2,4),Vector3.new(0,1,-44),gold,Enum.Material.Metal)
     sign(queueAnchor,"BATALHAS LIVRES\\nENTRAR NA FILA")
     prompt(queueAnchor,"Procurar adversário","Batalha PvP",queuePvP)
-    -- Separate tournament entrance and reserved space, not a fake functional ranking.
-    -- Tournament brackets, divisions, rewards and progression will be developed later.
-    local tournamentGate=piece("Ginasio acesso torneios",Vector3.new(11,8,1),Vector3.new(-18,5,52),Color3.fromRGB(98,80,145),Enum.Material.Metal)
-    tournamentGate.CanCollide=false
-    sign(tournamentGate,"TORNEIOS RANQUEADOS\\nEM BREVE")
+    -- Two wall-mounted boards in front of the north spectator stands.
+    -- Show global Top 100 in ten readable pages, rotating every eight seconds.
+    local rankingBoards={}
+    local function makeRankingBoard(title,x,accent)
+        local backing=piece(title.." suporte",Vector3.new(22,17,0.8),Vector3.new(x,12,50),Color3.fromRGB(16,25,46),Enum.Material.Metal)
+        backing.CanCollide=false
+        local screen=Instance.new("SurfaceGui")
+        screen.Name="Ranking Top 100"; screen.Face=Enum.NormalId.Front
+        screen.CanvasSize=Vector2.new(760,620); screen.LightInfluence=0
+        screen.Parent=backing
+        local frame=Instance.new("Frame"); frame.Size=UDim2.fromScale(1,1)
+        frame.BackgroundColor3=Color3.fromRGB(13,21,41); frame.Parent=screen
+        local outline=Instance.new("UIStroke"); outline.Color=accent; outline.Thickness=7; outline.Parent=frame
+        local heading=Instance.new("TextLabel"); heading.Size=UDim2.new(1,0,0,74)
+        heading.BackgroundTransparency=1; heading.Text=title
+        heading.TextColor3=accent; heading.TextSize=36; heading.Font=Enum.Font.GothamBold; heading.Parent=frame
+        local body=Instance.new("TextLabel"); body.Position=UDim2.fromOffset(24,82)
+        body.Size=UDim2.new(1,-48,1,-150); body.BackgroundTransparency=1
+        body.TextColor3=Color3.fromRGB(239,245,255); body.Font=Enum.Font.Code
+        body.TextSize=30; body.TextXAlignment=Enum.TextXAlignment.Left
+        body.TextYAlignment=Enum.TextYAlignment.Top; body.TextWrapped=false
+        body.Text="Carregando classificacao..."; body.Parent=frame
+        local footer=Instance.new("TextLabel"); footer.Position=UDim2.new(0,0,1,-57)
+        footer.Size=UDim2.new(1,0,0,52); footer.BackgroundTransparency=1
+        footer.TextColor3=Color3.fromRGB(170,189,214); footer.Font=Enum.Font.Gotham
+        footer.TextSize=25; footer.Text="TOP 100  •  PAGINA 1/10"; footer.Parent=frame
+        return {body=body,footer=footer}
+    end
+    rankingBoards.wins=makeRankingBoard("MAIS VITORIAS",-29,gold)
+    rankingBoards.level=makeRankingBoard("MAIS FORTES",29,blue)
+    local winsOrdered=nil
+    local levelOrdered=nil
+    if not RunService:IsStudio() then
+        local ok1,result1=pcall(function() return DataStoreService:GetOrderedDataStore("MiniMeGlobalWinsV1") end)
+        if ok1 then winsOrdered=result1 end
+        local ok2,result2=pcall(function() return DataStoreService:GetOrderedDataStore("MiniMeGlobalLevelV1") end)
+        if ok2 then levelOrdered=result2 end
+    end
+    local nameCache={}
+    local function rankedName(userId)
+        if nameCache[userId] then return nameCache[userId] end
+        local ok,name=pcall(function() return Players:GetNameFromUserIdAsync(userId) end)
+        nameCache[userId]=ok and name or ("Jogador "..tostring(userId))
+        return nameCache[userId]
+    end
+    local function topHundred(ordered,metric)
+        local entries={}
+        if ordered then
+            local ok,pages=pcall(function() return ordered:GetSortedAsync(false,100) end)
+            if ok then
+                for _,entry in ipairs(pages:GetCurrentPage()) do
+                    local userId=tonumber(entry.key)
+                    if userId then
+                        table.insert(entries,{name=rankedName(userId),value=entry.value})
+                    end
+                end
+            end
+        else
+            -- Studio: show only actual current-session profiles, never fake players.
+            for player,profile in pairs(profiles) do
+                local level=1
+                for _,mini in ipairs(profile.Minis) do level=math.max(level,mini.Level) end
+                table.insert(entries,{name=player.DisplayName,value=metric=="wins" and profile.Wins or level})
+            end
+            table.sort(entries,function(a,b) return a.value>b.value end)
+        end
+        return entries
+    end
+    task.spawn(function()
+        local winEntries,levelEntries={},{}
+        local refresh=0
+        local page=0
+        while rankingBoards.wins.body.Parent and rankingBoards.level.body.Parent do
+            if os.clock()>=refresh then
+                winEntries=topHundred(winsOrdered,"wins")
+                levelEntries=topHundred(levelOrdered,"level")
+                refresh=os.clock()+120
+            end
+            for _,pair in ipairs({{rankingBoards.wins,winEntries,"vitorias"},{rankingBoards.level,levelEntries,"nivel"}}) do
+                local board,entries,unit=pair[1],pair[2],pair[3]
+                local lines={}
+                for i=page*10+1,math.min((page+1)*10,#entries) do
+                    local entry=entries[i]
+                    local name=string.sub(entry.name,1,16)
+                    table.insert(lines,string.format("%3d. %-16s %d %s",i,name,entry.value,unit))
+                end
+                board.body.Text=#lines>0 and table.concat(lines,"\\n") or "Nenhum jogador classificado nesta pagina."
+                board.footer.Text=string.format("TOP 100  |  PAGINA %d/10  |  ATUALIZA 2 MIN",page+1)
+            end
+            page=(page+1)%10
+            task.wait(8)
+        end
+    end)
     -- Removed yellow tournament columns intersecting supporters.
     local returnAnchor=piece("Ginasio portal de retorno",Vector3.new(8,0.3,6),Vector3.new(0,0.35,53),blue,Enum.Material.Neon)
     returnAnchor.Transparency=0.45; returnAnchor.CanCollide=false
@@ -2809,6 +2897,15 @@ local function save(player: Player)
         activeStore:UpdateAsync(key, function(_old) return snapshot end)
     end)
     if not success then warn("Falha salvando Mini-Me:", player.UserId, err) end
+    -- Persist only real player values to global rankings, never test-session data.
+    if success then
+        local level=1
+        for _,mini in ipairs(snapshot.Minis) do level=math.max(level,mini.Level) end
+        local okWins,winsRank=pcall(function() return DataStoreService:GetOrderedDataStore("MiniMeGlobalWinsV1") end)
+        local okLevel,levelRank=pcall(function() return DataStoreService:GetOrderedDataStore("MiniMeGlobalLevelV1") end)
+        if okWins then pcall(function() winsRank:SetAsync(tostring(player.UserId),snapshot.Wins) end) end
+        if okLevel then pcall(function() levelRank:SetAsync(tostring(player.UserId),level) end) end
+    end
 end
 local function checkVip(player: Player)
     if Config.VIP_PASS_ID <= 0 then return end
