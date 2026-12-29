@@ -679,7 +679,8 @@ end
 ground("Avenida central", 0, 0, 18, 240, asphalt)
 ground("Avenida transversal", 0, 0, 260, 12, asphalt)
 ground("Distrito laboratorio", -52, -85, 42, 36, concrete)
-ground("Distrito PvE", 42, -85, 24, 36, concrete)
+-- The former gray PvE pad is removed; the old site is a flat grass lawn.
+part("Gramado antiga plataforma PvE",Vector3.new(24,0.14,36),Vector3.new(42,0.09,-85),Color3.fromRGB(90,139,77),Enum.Material.Grass)
 ground("Distrito PvP", 68, -85, 24, 36, concrete)
 local function portal(name: string, x: number, z: number, width: number, accent: Color3)
     for _, side in ipairs({-1, 1}) do
@@ -1096,6 +1097,8 @@ end
 local lab = part("Laboratorio de clones", Vector3.new(15, 1, 14), Config.LAB_POS, Color3.fromRGB(246, 190, 91), Enum.Material.SmoothPlastic)
 sign(lab, "LABORATÓRIO\nCRIAR NOVOS MINI-MES")
 prompt(lab, "Criar clone", "Laboratório", unlockSlot)
+-- Match the green lawn used by the lakeside park, at the portal's NEW location.
+part("Gramado entrada PvE",Vector3.new(19,0.16,18),Vector3.new(PVE_GATE_POS.X,0.11,PVE_GATE_POS.Z),Color3.fromRGB(90,139,77),Enum.Material.Grass)
 local pve = part("Interacao Portal PvE", Vector3.new(9, 0.3, 7), PVE_GATE_POS+Vector3.new(0,0.22,0), Color3.fromRGB(75, 113, 95), Enum.Material.Slate)
 pve.Transparency=1; pve.CanCollide=false; pve.CanTouch=false
 prompt(pve, "Entrar no bosque", "PORTAL PvE", beginPvE)
@@ -1271,7 +1274,8 @@ local function woodlandGate(center: Vector3)
     local function block(name,size,offset,color,material)
         return part(name,size,center+offset,color,material or Enum.Material.Slate)
     end
-    block("Portal PvE fundacao no solo",Vector3.new(13,0.6,8),Vector3.new(0,0.3,0),dark)
+    -- No raised gray slab under the gate: grass stays visible through the entrance.
+block("Portal PvE fundacao no solo",Vector3.new(13,0.16,8),Vector3.new(0,0.08,0),Color3.fromRGB(90,139,77),Enum.Material.Grass)
     for _,side in ipairs({-1,1}) do
         block("Portal PvE escadaria lateral",Vector3.new(2.2,0.8,6),Vector3.new(side*5.3,0.4,0),stone)
         for level=1,4 do
