@@ -959,7 +959,7 @@ local function buildTerrainChunk(x0:number,z0:number)
         local x=x0+(ix-0.5)*resolution
         for iz=1,#materials[ix][1] do
             local z=z0+(iz-0.5)*resolution
-            if math.abs(x)>156 or math.abs(z)>144 then
+            if (math.abs(x)>156 or math.abs(z)>144) and not (math.abs(x-460)<125 and math.abs(z)<125) then
                 local h=terrainHeight(x,z)
                 local slope=math.max(math.abs(terrainHeight(x+8,z)-h),math.abs(terrainHeight(x,z+8)-h))
                 for iy=1,#materials[ix] do
@@ -1304,6 +1304,10 @@ do
     -- Circular enclosed stadium: 64 radial segments and a continuous circular roof.
     local centerZ=4
     -- Flat thin foundation, rather than a massive rotated cylinder.
+    -- Terrain generator creates mountains outside the city, including x=460.
+    -- Remove those voxels inside the isolated stadium, preventing the huge
+    -- rock wall that traps players and hides the courts.
+    workspace.Terrain:FillBlock(CFrame.new(PVP_STADIUM+Vector3.new(0,85,0)),Vector3.new(244,180,244),Enum.Material.Air)
     local stadiumFloor=piece("Estadio piso interno",Vector3.new(152,0.3,152),Vector3.new(0,0.15,centerZ),charcoal,Enum.Material.Concrete)
     local roof=piece("Estadio cobertura circular fechada",Vector3.new(1.8,178,178),Vector3.new(0,35,centerZ),Color3.fromRGB(35,48,72),Enum.Material.Metal)
     roof.Shape=Enum.PartType.Cylinder; roof.Orientation=Vector3.new(0,0,90)
