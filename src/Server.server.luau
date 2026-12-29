@@ -1485,7 +1485,7 @@ do
         -- Keep the same horizontal location, but make the display vertical.
         local screenCenter=Vector3.new(-83.7,23.5,z)
         local backing=piece(title.." tela TV suspensa",Vector3.new(22,14,0.9),screenCenter,Color3.fromRGB(16,25,46),Enum.Material.Metal)
-        backing.CFrame=CFrame.new(screenCenter)*CFrame.Angles(0,math.rad(-90),0)
+        backing.CFrame=CFrame.new(PVP_STADIUM+screenCenter)*CFrame.Angles(0,math.rad(-90),0) -- keep the TV at the stadium offset, facing the arena interior
         backing.CanCollide=false; backing.CanTouch=false; backing.CastShadow=true
         -- Two visible ceiling hangers and a ceiling mounting plate.
         local mount=piece(title.." suporte teto",Vector3.new(5.5,0.7,3.2),Vector3.new(-83.7,35.0,z),Color3.fromRGB(35,43,62),Enum.Material.Metal)
