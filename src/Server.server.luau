@@ -584,7 +584,7 @@ local function beginPvE(player: Player)
 end
 local function queuePvP(player: Player)
     if busy[player] or not profiles[player] then return end
-    if not within(player, PVP_STADIUM+Vector3.new(0,1,-24), 19) then push(player, "Entre no ginásio e use o terminal de duelos."); return end
+    if not within(player, PVP_STADIUM+Vector3.new(0,1,-54), 19) then push(player, "Entre no ginásio e use o terminal de duelos."); return end
     if throttled(player, "PvP", 2) then return end
     for _, queued in ipairs(pvpQueue) do
         if queued == player then
@@ -1120,7 +1120,7 @@ local pvp=part("Portal para Ginasio PvP",Vector3.new(8,0.25,6),Vector3.new(Confi
 pvp.Transparency=1; pvp.CanCollide=false; pvp.CanTouch=false
 prompt(pvp,"Viajar ao ginásio","PORTAL PvP",function(player)
     if within(player,Config.ARENA_PVP_POS,Config.ARENA_DISTANCE) then
-        forestTravel(player,PVP_STADIUM+Vector3.new(0,4,-64))
+        forestTravel(player,PVP_STADIUM+Vector3.new(0,4,-61))
     end
 end)
 
@@ -1301,39 +1301,67 @@ do
         local endWall=piece("Ginasio limite frontal",Vector3.new(180,90,2),Vector3.new(0,44,side*89),charcoal)
         endWall.Transparency=1; endWall.CanCollide=true; endWall.CanTouch=false
     end
-    -- Rectangular indoor arena prototype with seating terraces.
-    piece("Ginasio plataforma",Vector3.new(112,1,112),Vector3.new(0,0.5,8),charcoal,Enum.Material.Concrete)
-    piece("Ginasio campo de batalha",Vector3.new(60,0.3,46),Vector3.new(0,1.15,9),light,Enum.Material.SmoothPlastic)
-    piece("Ginasio lado azul",Vector3.new(29,0.06,44),Vector3.new(-15,1.34,9),Color3.fromRGB(192,221,255),Enum.Material.SmoothPlastic)
-    piece("Ginasio lado vermelho",Vector3.new(29,0.06,44),Vector3.new(15,1.34,9),Color3.fromRGB(255,209,209),Enum.Material.SmoothPlastic)
-    piece("Ginasio linha central",Vector3.new(0.35,0.08,44),Vector3.new(0,1.41,9),charcoal,Enum.Material.Metal)
-    for _,side in ipairs({-1,1}) do
-        local teamColor=side==-1 and blue or red
-        piece("Ginasio base Mini-Me",Vector3.new(8,0.2,8),Vector3.new(side*21,1.48,9),teamColor,Enum.Material.Neon)
-        piece("Ginasio coluna de entrada",Vector3.new(3,12,3),Vector3.new(side*7,6,-54),teamColor,Enum.Material.Metal)
-        piece("Ginasio luz coluna",Vector3.new(2,0.7,3.2),Vector3.new(side*7,11.5,-54),teamColor,Enum.Material.Neon)
-        piece("Ginasio bandeira",Vector3.new(1,8,10),Vector3.new(side*46,15,9),teamColor,Enum.Material.Fabric)
-        for tier=1,5 do
-            piece("Ginasio arquibancada lateral",Vector3.new(8,tier*1.65,82),Vector3.new(side*(34+tier*6),tier*0.825,8),tier%2==0 and charcoal or Color3.fromRGB(67,80,99),Enum.Material.Concrete)
-            piece("Ginasio fileira assentos",Vector3.new(5,0.35,78),Vector3.new(side*(34+tier*6),tier*1.65+0.2,8),teamColor,Enum.Material.SmoothPlastic)
+    -- Enclosed gym inspired by monster-battle stadiums: four independent courts.
+    -- Each court is 42x34, arranged 2x2 with wide cross-shaped circulation.
+    piece("Ginasio piso interno",Vector3.new(152,0.8,144),Vector3.new(0,0.4,4),charcoal,Enum.Material.Concrete)
+    local wallColor=Color3.fromRGB(58,73,99)
+    piece("Ginasio parede oeste",Vector3.new(2,25,144),Vector3.new(-76,12.5,4),wallColor,Enum.Material.Concrete)
+    piece("Ginasio parede leste",Vector3.new(2,25,144),Vector3.new(76,12.5,4),wallColor,Enum.Material.Concrete)
+    piece("Ginasio parede norte",Vector3.new(152,25,2),Vector3.new(0,12.5,76),wallColor,Enum.Material.Concrete)
+    piece("Ginasio parede sul esquerda",Vector3.new(63,25,2),Vector3.new(-44.5,12.5,-68),wallColor,Enum.Material.Concrete)
+    piece("Ginasio parede sul direita",Vector3.new(63,25,2),Vector3.new(44.5,12.5,-68),wallColor,Enum.Material.Concrete)
+    piece("Ginasio entrada viga",Vector3.new(26,11,2),Vector3.new(0,19.5,-68),gold,Enum.Material.Metal)
+    -- Solid roof over the entire gym; lights keep the four courts readable.
+    piece("Ginasio teto fechado",Vector3.new(156,1.5,148),Vector3.new(0,26,4),Color3.fromRGB(35,48,72),Enum.Material.Metal)
+    for _,x in ipairs({-57,-19,19,57}) do
+        piece("Ginasio viga do teto",Vector3.new(2,1,146),Vector3.new(x,25,4),Color3.fromRGB(92,109,133),Enum.Material.Metal)
+    end
+    for _,x in ipairs({-36,36}) do
+        for _,z in ipairs({-31,39}) do
+            local lightPanel=piece("Ginasio painel iluminacao",Vector3.new(22,0.4,14),Vector3.new(x,24.9,z),Color3.fromRGB(205,233,255),Enum.Material.Neon)
+            lightPanel.CanCollide=false
+            local lamp=Instance.new("SurfaceLight")
+            lamp.Face=Enum.NormalId.Bottom; lamp.Brightness=2; lamp.Range=35; lamp.Angle=110; lamp.Parent=lightPanel
         end
     end
     for _,side in ipairs({-1,1}) do
-        for tier=1,4 do
-            piece("Ginasio arquibancada fundo",Vector3.new(78,tier*1.65,6),Vector3.new(0,tier*0.825,8+side*(27+tier*6)),charcoal,Enum.Material.Concrete)
-            piece("Ginasio assentos fundo",Vector3.new(75,0.3,4),Vector3.new(0,tier*1.65+0.2,8+side*(27+tier*6)),side==-1 and blue or red)
+        piece("Ginasio corredor lateral",Vector3.new(9,0.15,120),Vector3.new(side*66,0.9,4),Color3.fromRGB(112,126,147),Enum.Material.Concrete)
+        piece("Ginasio faixa equipe",Vector3.new(1,3,110),Vector3.new(side*74.8,13,4),side==-1 and blue or red,Enum.Material.Neon)
+    end
+    local courtPositions={
+        Vector3.new(-32,0,-29),Vector3.new(32,0,-29),
+        Vector3.new(-32,0,36),Vector3.new(32,0,36)
+    }
+    for i,center in ipairs(courtPositions) do
+        local cx,cz=center.X,center.Z
+        piece("Arena "..i.." piso",Vector3.new(53,0.3,49),Vector3.new(cx,1.05,cz),Color3.fromRGB(217,226,233))
+        piece("Arena "..i.." azul",Vector3.new(24,0.06,40),Vector3.new(cx-12.5,1.25,cz),Color3.fromRGB(173,208,255))
+        piece("Arena "..i.." vermelho",Vector3.new(24,0.06,40),Vector3.new(cx+12.5,1.25,cz),Color3.fromRGB(255,185,188))
+        piece("Arena "..i.." linha central",Vector3.new(0.3,0.08,42),Vector3.new(cx,1.33,cz),charcoal,Enum.Material.Metal)
+        piece("Arena "..i.." limite norte",Vector3.new(50,0.08,0.3),Vector3.new(cx,1.34,cz+21),gold,Enum.Material.Metal)
+        piece("Arena "..i.." limite sul",Vector3.new(50,0.08,0.3),Vector3.new(cx,1.34,cz-21),gold,Enum.Material.Metal)
+        for _,side in ipairs({-1,1}) do
+            local c=side==-1 and blue or red
+            piece("Arena "..i.." base Mini-Me",Vector3.new(5,0.2,6),Vector3.new(cx+side*17,1.4,cz),c,Enum.Material.SmoothPlastic)
+            -- Low spectator benches outside the court, leaving the walkways open.
+            piece("Arena "..i.." banco espectadores",Vector3.new(3,1.2,36),Vector3.new(cx+side*27,1.6,cz),Color3.fromRGB(80,96,119),Enum.Material.Metal)
         end
+        local marker=piece("Arena "..i.." identificacao",Vector3.new(7,0.3,3),Vector3.new(cx,1.1,cz-23),gold,Enum.Material.Metal)
+        sign(marker,"ARENA "..i.."\\nBATALHA LIVRE")
     end
-    for _,side in ipairs({-1,1}) do
-        piece("Ginasio torre de placar",Vector3.new(2,19,2),Vector3.new(side*24,10,54),charcoal,Enum.Material.Metal)
-    end
-    local screen=piece("Ginasio placar",Vector3.new(51,9,1),Vector3.new(0,19,54),charcoal,Enum.Material.Metal)
-    sign(screen,"MINI-ME BATTLE ARENA\nAZUL  VS  VERMELHO")
-    -- Arena is open above for performance and future roof customization.
-    local queueAnchor=piece("Ginasio terminal duelos",Vector3.new(7,2,4),Vector3.new(0,1,-24),gold,Enum.Material.Metal)
-    sign(queueAnchor,"DUELOS MINI-ME\nENTRAR NA FILA")
+    -- One shared normal-PvP queue for now. Per-court allocation comes with live battles.
+    local queueAnchor=piece("Ginasio terminal duelos",Vector3.new(7,2,4),Vector3.new(0,1,-54),gold,Enum.Material.Metal)
+    sign(queueAnchor,"BATALHAS LIVRES\\nENTRAR NA FILA")
     prompt(queueAnchor,"Procurar adversário","Batalha PvP",queuePvP)
-    local returnAnchor=piece("Ginasio portal de retorno",Vector3.new(8,0.3,6),Vector3.new(0,0.25,-67),blue,Enum.Material.Neon)
+    -- Separate tournament entrance and reserved space, not a fake functional ranking.
+    -- Tournament brackets, divisions, rewards and progression will be developed later.
+    local tournamentGate=piece("Ginasio acesso torneios",Vector3.new(11,8,1),Vector3.new(0,5,74.5),Color3.fromRGB(98,80,145),Enum.Material.Metal)
+    tournamentGate.CanCollide=true
+    sign(tournamentGate,"TORNEIOS RANQUEADOS\\nEM BREVE")
+    for _,side in ipairs({-1,1}) do
+        piece("Ginasio coluna torneios",Vector3.new(2,13,3),Vector3.new(side*8,6.5,73),gold,Enum.Material.Metal)
+    end
+    local returnAnchor=piece("Ginasio portal de retorno",Vector3.new(8,0.3,6),Vector3.new(0,0.25,-76),blue,Enum.Material.Neon)
     returnAnchor.Transparency=0.45; returnAnchor.CanCollide=false
     sign(returnAnchor,"VOLTAR À CIDADE")
     prompt(returnAnchor,"Voltar à cidade","Portal de saída",function(player)
