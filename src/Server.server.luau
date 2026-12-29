@@ -1601,39 +1601,34 @@ do
     end)
     -- Main-city portal architecture (the city interaction is declared earlier).
     local gate=Config.ARENA_PVP_POS
+    -- Elegant monochrome graphite frame; blue is reserved for the portal energy.
     for _,side in ipairs({-1,1}) do
-        local c=side==-1 and blue or red
-        part("Portal PvP coluna",Vector3.new(2,8,2),Vector3.new(gate.X+side*4,4,gate.Z),charcoal,Enum.Material.Metal)
-        part("Portal PvP faixa",Vector3.new(0.4,6,2.15),Vector3.new(gate.X+side*4,4,gate.Z-0.05),c,Enum.Material.Neon)
+        local column=part("Portal PvP coluna elegante",Vector3.new(1.35,8.2,1.55),Vector3.new(gate.X+side*4.2,4.1,gate.Z),Color3.fromRGB(48,58,76),Enum.Material.Metal)
+        column.CanCollide=true
+        local inset=part("Portal PvP detalhe coluna",Vector3.new(0.12,6.4,0.12),Vector3.new(gate.X+side*4.2,4.1,gate.Z-0.82),Color3.fromRGB(155,174,198),Enum.Material.Metal)
+        inset.CanCollide=false; inset.CanTouch=false
     end
-    part("Portal PvP arco",Vector3.new(10,1.5,2),Vector3.new(gate.X,8.2,gate.Z),charcoal,Enum.Material.Metal)
-    local cityGlow=part("Portal PvP passagem",Vector3.new(6,6.5,0.3),Vector3.new(gate.X,3.5,gate.Z),Color3.fromRGB(145,100,240),Enum.Material.Neon)
-    cityGlow.Transparency=0.55; cityGlow.CanCollide=false; cityGlow.CanTouch=false
+    local arch=part("Portal PvP arco elegante",Vector3.new(10.4,1.15,1.8),Vector3.new(gate.X,8.35,gate.Z),Color3.fromRGB(48,58,76),Enum.Material.Metal)
+    arch.CanCollide=true
+    local cityGlow=part("Portal PvP passagem azul",Vector3.new(6.1,6.5,0.28),Vector3.new(gate.X,3.5,gate.Z),Color3.fromRGB(35,145,255),Enum.Material.Neon)
+    cityGlow.Transparency=0.38; cityGlow.CanCollide=false; cityGlow.CanTouch=false
+    local blueLight=Instance.new("PointLight")
+    blueLight.Color=Color3.fromRGB(65,160,255); blueLight.Range=18; blueLight.Brightness=1.8; blueLight.Parent=cityGlow
     local cityTitle=part("Portal PvP titulo suporte",Vector3.new(0.2,0.2,0.2),Vector3.new(gate.X,10,gate.Z),charcoal)
     cityTitle.Transparency=1; cityTitle.CanCollide=false
     sign(cityTitle,"GINÁSIO PvP")
-    -- Themed PvP gateway: stadium-inspired red/blue frame, floor approach,
-    -- side pylons and a floating title. Keep the teleport trigger unobstructed.
-    local portalBase=part("Portal PvP plataforma",Vector3.new(16,0.55,9),Vector3.new(gate.X,0.15,gate.Z+2),charcoal,Enum.Material.Metal)
+    -- Elegant PvP entrance: restrained graphite, brushed-silver details and blue energy.
+    local portalBase=part("Portal PvP plataforma",Vector3.new(14,0.35,7),Vector3.new(gate.X,0.15,gate.Z+1.5),Color3.fromRGB(39,49,65),Enum.Material.Metal)
     portalBase.CanCollide=true
-    for _,side in ipairs({-1,1}) do
-        local accent=side==-1 and blue or red
-        local wing=part("Portal PvP asa decorativa",Vector3.new(0.45,7,4),Vector3.new(gate.X+side*6.1,3.7,gate.Z+1),accent,Enum.Material.Neon)
-        wing.CanCollide=false; wing.CanTouch=false
-        local foot=part("Portal PvP base lateral",Vector3.new(3.2,0.6,4.5),Vector3.new(gate.X+side*6.1,0.45,gate.Z+1),charcoal,Enum.Material.Metal)
-        foot.CanCollide=true
-        local lamp=part("Portal PvP luz lateral",Vector3.new(0.5,0.5,3.3),Vector3.new(gate.X+side*6.1,7.7,gate.Z+1),accent,Enum.Material.Neon)
-        lamp.CanCollide=false; lamp.CanTouch=false
-    end
-    local crown=part("Portal PvP coroa",Vector3.new(12,0.45,2.4),Vector3.new(gate.X,9.1,gate.Z),gold,Enum.Material.Metal)
+    local crown=part("Portal PvP acabamento superior",Vector3.new(11,0.28,1.7),Vector3.new(gate.X,9.05,gate.Z),Color3.fromRGB(164,184,207),Enum.Material.Metal)
     crown.CanCollide=false; crown.CanTouch=false
-    local subtitle=part("Portal PvP subtitulo suporte",Vector3.new(0.2,0.2,0.2),Vector3.new(gate.X,8.9,gate.Z-1),charcoal)
+    local subtitle=part("Portal PvP subtitulo suporte",Vector3.new(0.2,0.2,0.2),Vector3.new(gate.X,10.0,gate.Z),charcoal)
     subtitle.Transparency=1; subtitle.CanCollide=false; subtitle.CanTouch=false
-    sign(subtitle,"ARENA DE BATALHAS")
-    local approach=part("Portal PvP caminho",Vector3.new(10,0.18,8),Vector3.new(gate.X,0.12,gate.Z+8),Color3.fromRGB(57,70,91),Enum.Material.Metal)
+    sign(subtitle,"ARENA PvP")
+    local approach=part("Portal PvP caminho",Vector3.new(9,0.16,7),Vector3.new(gate.X,0.12,gate.Z+7),Color3.fromRGB(54,66,84),Enum.Material.Metal)
     approach.CanCollide=true
-    for index=1,3 do
-        local stripe=part("Portal PvP faixa de acesso",Vector3.new(8,0.08,0.22),Vector3.new(gate.X,0.25,gate.Z+5+index*1.7),index%2==0 and blue or red,Enum.Material.Neon)
+    for index=1,2 do
+        local stripe=part("Portal PvP guia azul",Vector3.new(7,0.06,0.12),Vector3.new(gate.X,0.23,gate.Z+4+index*2),Color3.fromRGB(55,155,255),Enum.Material.Neon)
         stripe.CanCollide=false; stripe.CanTouch=false
     end
 
