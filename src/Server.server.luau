@@ -1301,32 +1301,69 @@ do
         local endWall=piece("Ginasio limite frontal",Vector3.new(180,90,2),Vector3.new(0,44,side*89),charcoal)
         endWall.Transparency=1; endWall.CanCollide=true; endWall.CanTouch=false
     end
-    -- Enclosed gym inspired by monster-battle stadiums: four independent courts.
-    -- Each court is 42x34, arranged 2x2 with wide cross-shaped circulation.
-    piece("Ginasio piso interno",Vector3.new(152,0.8,144),Vector3.new(0,0.4,4),charcoal,Enum.Material.Concrete)
-    local wallColor=Color3.fromRGB(58,73,99)
-    piece("Ginasio parede oeste",Vector3.new(2,25,144),Vector3.new(-76,12.5,4),wallColor,Enum.Material.Concrete)
-    piece("Ginasio parede leste",Vector3.new(2,25,144),Vector3.new(76,12.5,4),wallColor,Enum.Material.Concrete)
-    piece("Ginasio parede norte",Vector3.new(152,25,2),Vector3.new(0,12.5,76),wallColor,Enum.Material.Concrete)
-    piece("Ginasio parede sul esquerda",Vector3.new(63,25,2),Vector3.new(-44.5,12.5,-68),wallColor,Enum.Material.Concrete)
-    piece("Ginasio parede sul direita",Vector3.new(63,25,2),Vector3.new(44.5,12.5,-68),wallColor,Enum.Material.Concrete)
-    piece("Ginasio entrada viga",Vector3.new(26,11,2),Vector3.new(0,19.5,-68),gold,Enum.Material.Metal)
-    -- Solid roof over the entire gym; lights keep the four courts readable.
-    piece("Ginasio teto fechado",Vector3.new(156,1.5,148),Vector3.new(0,26,4),Color3.fromRGB(35,48,72),Enum.Material.Metal)
-    for _,x in ipairs({-57,-19,19,57}) do
-        piece("Ginasio viga do teto",Vector3.new(2,1,146),Vector3.new(x,25,4),Color3.fromRGB(92,109,133),Enum.Material.Metal)
+    -- Circular enclosed stadium: 64 radial segments and a continuous circular roof.
+    local centerZ=4
+    local stadiumFloor=piece("Estadio piso circular",Vector3.new(1.1,172,172),Vector3.new(0,0.6,centerZ),charcoal,Enum.Material.Concrete)
+    stadiumFloor.Shape=Enum.PartType.Cylinder; stadiumFloor.Orientation=Vector3.new(0,0,90)
+    local roof=piece("Estadio cobertura circular fechada",Vector3.new(1.8,178,178),Vector3.new(0,35,centerZ),Color3.fromRGB(35,48,72),Enum.Material.Metal)
+    roof.Shape=Enum.PartType.Cylinder; roof.Orientation=Vector3.new(0,0,90)
+    -- Angled rings make a continuous bowl with spectator tiers.
+    local spectatorColors={Color3.fromRGB(67,94,145),Color3.fromRGB(169,70,81),Color3.fromRGB(94,108,130)}
+    local rng=Random.new(1451)
+    local function ringPart(name,radius,angle,y,width,height,depth,color,material)
+        local angleRad=math.rad(angle)
+        local x=math.sin(angleRad)*radius
+        local z=centerZ+math.cos(angleRad)*radius
+        local p=piece(name,Vector3.new(width,height,depth),Vector3.new(x,y,z),color,material)
+        p.CFrame=CFrame.new(PVP_STADIUM+Vector3.new(x,y,z))*CFrame.Angles(0,angleRad,0)
+        return p
     end
-    for _,x in ipairs({-36,36}) do
-        for _,z in ipairs({-31,39}) do
-            local lightPanel=piece("Ginasio painel iluminacao",Vector3.new(22,0.4,14),Vector3.new(x,24.9,z),Color3.fromRGB(205,233,255),Enum.Material.Neon)
-            lightPanel.CanCollide=false
-            local lamp=Instance.new("SurfaceLight")
-            lamp.Face=Enum.NormalId.Bottom; lamp.Brightness=2; lamp.Range=35; lamp.Angle=110; lamp.Parent=lightPanel
+    for segment=0,63 do
+        local angle=segment*360/64
+        -- Keep the south entrance clear below the overhead arch.
+        local south=math.abs(((angle+180)%360)-180)<11 and math.cos(math.rad(angle))<0
+        for tier=1,4 do
+            local radius=66+(tier-1)*4.5
+            local height=2+tier*2.7
+            ringPart("Estadio arquibancada circular",radius,angle,height/2,8,height,4.9,Color3.fromRGB(69,79,99),Enum.Material.Concrete)
+            ringPart("Estadio assento circular",radius,angle,height+0.25,7,0.5,4.4,spectatorColors[(tier+segment)%3+1],Enum.Material.SmoothPlastic)
+        end
+        if not south then
+            ringPart("Estadio parede circular",86,angle,18,9,34,2,Color3.fromRGB(55,72,98),Enum.Material.Concrete)
+        end
+        ringPart("Estadio aro iluminado",85,angle,31,8,0.55,0.8,segment%2==0 and blue or red,Enum.Material.Neon)
+        -- Anchored, decorative supporters; no humanoid, AI, prompts or interaction.
+        if segment%2==0 then
+            for tier=2,4 do
+                local angleRad=math.rad(angle)
+                local r=66+(tier-1)*4.5
+                local height=2+tier*2.7
+                local pos=Vector3.new(math.sin(angleRad)*r,height+1.5,centerZ+math.cos(angleRad)*r)
+                local fanColor=Color3.fromRGB(rng:NextInteger(55,230),rng:NextInteger(65,210),rng:NextInteger(70,225))
+                local fan=Instance.new("Model"); fan.Name="Torcedor decorativo fixo"; fan.Parent=worldFolder
+                local function limb(name,size,offset,color,shape)
+                    local p=Instance.new("Part"); p.Name=name; p.Anchored=true; p.CanCollide=false; p.CanTouch=false; p.CanQuery=false
+                    p.Size=size; p.Color=color; p.Material=Enum.Material.SmoothPlastic
+                    if shape then p.Shape=shape end
+                    p.Position=PVP_STADIUM+pos+offset; p.Parent=fan
+                end
+                limb("Torso",Vector3.new(1.15,1.4,0.7),Vector3.new(0,0,0),fanColor)
+                limb("Cabeca",Vector3.new(0.8,0.8,0.8),Vector3.new(0,1.12,0),Color3.fromRGB(219,170,129),Enum.PartType.Ball)
+                limb("Braco esquerdo",Vector3.new(0.35,1.15,0.4),Vector3.new(-0.8,0.1,0),fanColor)
+                limb("Braco direito",Vector3.new(0.35,1.15,0.4),Vector3.new(0.8,0.1,0),fanColor)
+                limb("Perna esquerda",Vector3.new(0.4,0.8,0.5),Vector3.new(-0.3,-1.0,0),Color3.fromRGB(38,48,68))
+                limb("Perna direita",Vector3.new(0.4,0.8,0.5),Vector3.new(0.3,-1.0,0),Color3.fromRGB(38,48,68))
+            end
         end
     end
-    for _,side in ipairs({-1,1}) do
-        piece("Ginasio corredor lateral",Vector3.new(9,0.15,120),Vector3.new(side*66,0.9,4),Color3.fromRGB(112,126,147),Enum.Material.Concrete)
-        piece("Ginasio faixa equipe",Vector3.new(1,3,110),Vector3.new(side*74.8,13,4),side==-1 and blue or red,Enum.Material.Neon)
+    -- Front portal remains reachable; circular facade spans above it.
+    piece("Estadio arco entrada",Vector3.new(25,9,2),Vector3.new(0,29,-82),gold,Enum.Material.Metal)
+    for _,x in ipairs({-34,34}) do
+        for _,z in ipairs({-30,39}) do
+            local lamp=piece("Estadio luz interna",Vector3.new(18,0.4,14),Vector3.new(x,33.6,z),Color3.fromRGB(213,233,255),Enum.Material.Neon)
+            lamp.CanCollide=false
+            local surface=Instance.new("SurfaceLight"); surface.Face=Enum.NormalId.Bottom; surface.Brightness=2.5; surface.Range=45; surface.Parent=lamp
+        end
     end
     local courtPositions={
         Vector3.new(-32,0,-29),Vector3.new(32,0,-29),
@@ -1345,6 +1382,14 @@ do
             piece("Arena "..i.." base Mini-Me",Vector3.new(5,0.2,6),Vector3.new(cx+side*17,1.4,cz),c,Enum.Material.SmoothPlastic)
             -- Low spectator benches outside the court, leaving the walkways open.
             piece("Arena "..i.." banco espectadores",Vector3.new(3,1.2,36),Vector3.new(cx+side*27,1.6,cz),Color3.fromRGB(80,96,119),Enum.Material.Metal)
+        end
+        -- Invisible solid perimeter: spectators cannot enter any court.
+        -- Access for fighters will be server-controlled when live combat is implemented.
+        for _,edge in ipairs({-1,1}) do
+            local northSouth=piece("Arena "..i.." barreira invisivel norte sul",Vector3.new(54,13,1),Vector3.new(cx,7,cz+edge*24.5),charcoal)
+            northSouth.Transparency=1; northSouth.CanCollide=true; northSouth.CanTouch=false; northSouth.CastShadow=false
+            local eastWest=piece("Arena "..i.." barreira invisivel leste oeste",Vector3.new(1,13,50),Vector3.new(cx+edge*26.5,7,cz),charcoal)
+            eastWest.Transparency=1; eastWest.CanCollide=true; eastWest.CanTouch=false; eastWest.CastShadow=false
         end
         local marker=piece("Arena "..i.." identificacao",Vector3.new(7,0.3,3),Vector3.new(cx,1.1,cz-23),gold,Enum.Material.Metal)
         sign(marker,"ARENA "..i.."\\nBATALHA LIVRE")
