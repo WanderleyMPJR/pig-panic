@@ -1480,20 +1480,20 @@ do
     -- Two wall-mounted boards in front of the north spectator stands.
     -- Show global Top 100 in ten readable pages, rotating every eight seconds.
     local rankingBoards={}
-    local function makeRankingBoard(title,z,accent)
-        -- TV-style monitor hanging from the ceiling, facing the audience.
-        -- Keep the same horizontal location, but make the display vertical.
-        local screenCenter=Vector3.new(-83.7,23.5,z)
-        local backing=piece(title.." tela TV suspensa",Vector3.new(22,14,0.9),screenCenter,Color3.fromRGB(16,25,46),Enum.Material.Metal)
-        backing.CFrame=CFrame.new(PVP_STADIUM+screenCenter)*CFrame.Angles(0,math.rad(-90),0) -- keep the TV at the stadium offset, facing the arena interior
+    local function makeRankingBoard(title,x,z,accent)
+        -- One hanging TV above each pair of battle courts, centered over the playing area.
+        -- The displays are no longer over the spectator stands or attached to a wall.
+        local screenCenter=Vector3.new(x,23.5,z)
+        local backing=piece(title.." tela TV suspensa sobre arenas",Vector3.new(22,14,0.9),screenCenter,Color3.fromRGB(16,25,46),Enum.Material.Metal)
+        backing.CFrame=CFrame.new(PVP_STADIUM+screenCenter)
         backing.CanCollide=false; backing.CanTouch=false; backing.CastShadow=true
-        -- Two visible ceiling hangers and a ceiling mounting plate.
-        local mount=piece(title.." suporte teto",Vector3.new(5.5,0.7,3.2),Vector3.new(-83.7,35.0,z),Color3.fromRGB(35,43,62),Enum.Material.Metal)
+        -- Ceiling plate and two short hangers connect to the top edge of each monitor.
+        local mount=piece(title.." suporte teto",Vector3.new(5.5,0.7,3.2),Vector3.new(x,35.0,z),Color3.fromRGB(35,43,62),Enum.Material.Metal)
         mount.CanCollide=false; mount.CanTouch=false
         for _,offset in ipairs({-7,7}) do
-            local rod=piece(title.." haste suspensao",Vector3.new(0.65,4.5,0.65),Vector3.new(-83.7,32.75,z+offset),accent,Enum.Material.Metal)
+            local rod=piece(title.." haste suspensao",Vector3.new(0.65,4.5,0.65),Vector3.new(x+offset,32.75,z),accent,Enum.Material.Metal)
             rod.CanCollide=false; rod.CanTouch=false
-            local collar=piece(title.." fixacao monitor",Vector3.new(1.15,0.55,1.15),Vector3.new(-83.7,30.65,z+offset),accent,Enum.Material.Metal)
+            local collar=piece(title.." fixacao monitor",Vector3.new(1.15,0.55,1.15),Vector3.new(x+offset,30.65,z),accent,Enum.Material.Metal)
             collar.CanCollide=false; collar.CanTouch=false
         end
         local screen=Instance.new("SurfaceGui")
@@ -1518,8 +1518,9 @@ do
         footer.TextSize=25; footer.Text="TOP 100  •  PAGINA 1/10"; footer.Parent=frame
         return {body=body,footer=footer}
     end
-    rankingBoards.wins=makeRankingBoard("MAIS VITORIAS",-18,gold)
-    rankingBoards.level=makeRankingBoard("MAIS FORTES",18,blue)
+    -- Each screen is centered above one column of two courts (arenas 1+3 and 2+4).
+    rankingBoards.wins=makeRankingBoard("MAIS VITORIAS",-32,3.5,gold)
+    rankingBoards.level=makeRankingBoard("MAIS FORTES",32,3.5,blue)
     local winsOrdered=nil
     local levelOrdered=nil
     if not RunService:IsStudio() then
