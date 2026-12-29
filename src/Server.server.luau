@@ -1481,13 +1481,23 @@ do
     -- Show global Top 100 in ten readable pages, rotating every eight seconds.
     local rankingBoards={}
     local function makeRankingBoard(title,z,accent)
-        -- Mount both displays on the INSIDE of the gym's lateral wall,
-        -- outside the circular battle floor and clear of every fighting court.
-        local backing=piece(title.." painel suspenso no teto",Vector3.new(22,0.8,17),Vector3.new(-83.7,34.0,z),Color3.fromRGB(16,25,46),Enum.Material.Metal)
-        backing.CFrame=CFrame.new(backing.Position) -- flat against the roof underside; SurfaceGui faces down
-        backing.CanCollide=false
+        -- TV-style monitor hanging from the ceiling, facing the audience.
+        -- Keep the same horizontal location, but make the display vertical.
+        local screenCenter=Vector3.new(-83.7,23.5,z)
+        local backing=piece(title.." tela TV suspensa",Vector3.new(22,14,0.9),screenCenter,Color3.fromRGB(16,25,46),Enum.Material.Metal)
+        backing.CFrame=CFrame.new(screenCenter)*CFrame.Angles(0,math.rad(-90),0)
+        backing.CanCollide=false; backing.CanTouch=false; backing.CastShadow=true
+        -- Two visible ceiling hangers and a ceiling mounting plate.
+        local mount=piece(title.." suporte teto",Vector3.new(5.5,0.7,3.2),Vector3.new(-83.7,35.0,z),Color3.fromRGB(35,43,62),Enum.Material.Metal)
+        mount.CanCollide=false; mount.CanTouch=false
+        for _,offset in ipairs({-7,7}) do
+            local rod=piece(title.." haste suspensao",Vector3.new(0.65,8.0,0.65),Vector3.new(-83.7,31.0,z+offset),accent,Enum.Material.Metal)
+            rod.CanCollide=false; rod.CanTouch=false
+            local collar=piece(title.." fixacao monitor",Vector3.new(1.15,0.55,1.15),Vector3.new(-83.7,29.2,z+offset),accent,Enum.Material.Metal)
+            collar.CanCollide=false; collar.CanTouch=false
+        end
         local screen=Instance.new("SurfaceGui")
-        screen.Name="Ranking Top 100"; screen.Face=Enum.NormalId.Bottom
+        screen.Name="Ranking Top 100"; screen.Face=Enum.NormalId.Front
         screen.CanvasSize=Vector2.new(760,620); screen.LightInfluence=0
         screen.Parent=backing
         local frame=Instance.new("Frame"); frame.Size=UDim2.fromScale(1,1)
