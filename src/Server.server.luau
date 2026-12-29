@@ -1627,7 +1627,7 @@ do
     -- Large circular energy disc in the center of the doorway.
     local disc=trim("Portal PvP circulo de energia",Vector3.new(0.35,8.4,8.4),gate+Vector3.new(0,5.0,-0.85),electric,Enum.Material.ForceField)
     disc.Shape=Enum.PartType.Cylinder
-    disc.CFrame=CFrame.new(disc.Position)*CFrame.Angles(0,0,math.rad(90))
+    disc.CFrame=CFrame.new(disc.Position)*CFrame.Angles(0,math.rad(90),0) -- cylinder axis points through depth; circular face is vertical toward players
     disc.Transparency=0.22
     local discLight=Instance.new("PointLight");discLight.Color=ice;discLight.Range=28;discLight.Brightness=3.4;discLight.Parent=disc
     -- Circular ring assembled from short metallic cylinder segments (not a square frame).
@@ -1640,7 +1640,7 @@ do
         local outer=trim("Portal PvP aro circular metal",Vector3.new(1.42,0.72,0.72),gate+Vector3.new(x,y,-1.1),silver)
         outer.Shape=Enum.PartType.Cylinder
         outer.CFrame=CFrame.fromMatrix(outer.Position,tangent,radial,Vector3.new(0,0,-1))
-        local inner=trim("Portal PvP aro neon azul",Vector3.new(1.36,0.22,0.22),gate+Vector3.new(x*0.91,y and (5.0+(y-5.0)*0.91) or y,-1.42),electric,Enum.Material.Neon)
+        local inner=trim("Portal PvP aro neon azul",Vector3.new(1.36,0.22,0.22),gate+Vector3.new(x*0.91,5.0+(y-5.0)*0.91,-1.42),electric,Enum.Material.Neon)
         inner.Shape=Enum.PartType.Cylinder
         inner.CFrame=CFrame.fromMatrix(inner.Position,tangent,radial,Vector3.new(0,0,-1))
     end
