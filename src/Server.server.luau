@@ -1483,11 +1483,11 @@ do
     local function makeRankingBoard(title,z,accent)
         -- Mount both displays on the INSIDE of the gym's lateral wall,
         -- outside the circular battle floor and clear of every fighting court.
-        local backing=piece(title.." painel de parede",Vector3.new(22,17,0.8),Vector3.new(-83.7,12,z),Color3.fromRGB(16,25,46),Enum.Material.Metal)
-        backing.CFrame=CFrame.new(backing.Position)*CFrame.Angles(0,math.rad(-90),0) -- broad 22x17 display face points into the gym
+        local backing=piece(title.." painel suspenso no teto",Vector3.new(22,0.8,17),Vector3.new(-83.7,34.0,z),Color3.fromRGB(16,25,46),Enum.Material.Metal)
+        backing.CFrame=CFrame.new(backing.Position) -- flat against the roof underside; SurfaceGui faces down
         backing.CanCollide=false
         local screen=Instance.new("SurfaceGui")
-        screen.Name="Ranking Top 100"; screen.Face=Enum.NormalId.Front
+        screen.Name="Ranking Top 100"; screen.Face=Enum.NormalId.Bottom
         screen.CanvasSize=Vector2.new(760,620); screen.LightInfluence=0
         screen.Parent=backing
         local frame=Instance.new("Frame"); frame.Size=UDim2.fromScale(1,1)
