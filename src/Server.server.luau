@@ -1310,7 +1310,6 @@ do
     roof.CanCollide=false
     -- Angled rings make a continuous bowl with spectator tiers.
     local spectatorColors={Color3.fromRGB(67,94,145),Color3.fromRGB(169,70,81),Color3.fromRGB(94,108,130)}
-    local rng=Random.new(1451)
     local fanSpawnPoints: {Vector3} = {}
     local function ringPart(name,radius,angle,y,width,height,depth,color,material)
         local angleRad=math.rad(angle)
@@ -1328,9 +1327,9 @@ do
             local radius=66+(tier-1)*4.5
             local height=2+tier*2.7
             local stand=ringPart("Estadio arquibancada circular",radius,angle,height/2,6.35,height,4.35,Color3.fromRGB(69,79,99),Enum.Material.Concrete)
-            stand.CanCollide=true -- stands are solid, spectators stay in their seats
+            stand.CanCollide=false -- decorative stone tiers must never trap players
             local seat=ringPart("Estadio assento circular",radius,angle,height+0.25,6.1,0.35,4.1,spectatorColors[(tier+segment)%3+1],Enum.Material.SmoothPlastic)
-            seat.CanCollide=true
+            seat.CanCollide=false -- inaccessible stands are protected by the inner barrier
         end
         if not south then
             local facade=ringPart("Estadio parede circular",86,angle,18,9,34,2,Color3.fromRGB(55,72,98),Enum.Material.Concrete)
@@ -1346,6 +1345,8 @@ do
             table.insert(fanSpawnPoints,PVP_STADIUM+Vector3.new(math.sin(rad)*radius,seatHeight+1.15,centerZ+math.cos(rad)*radius))
         end
     end
+    -- Stone spectator tiers have no collision. Only this single invisible ring
+    -- blocks entry, so walking into the boundary cannot enclose the character.
     -- One continuous inner barrier: visitors remain in the public concourse.
     -- Outer facade stays solid, but no second invisible trapping corridor.
     for segment=0,95 do
@@ -1474,18 +1475,18 @@ do
     prompt(queueAnchor,"Procurar adversário","Batalha PvP",queuePvP)
     -- Separate tournament entrance and reserved space, not a fake functional ranking.
     -- Tournament brackets, divisions, rewards and progression will be developed later.
-    local tournamentGate=piece("Ginasio acesso torneios",Vector3.new(11,8,1),Vector3.new(0,5,62),Color3.fromRGB(98,80,145),Enum.Material.Metal)
+    local tournamentGate=piece("Ginasio acesso torneios",Vector3.new(11,8,1),Vector3.new(-18,5,52),Color3.fromRGB(98,80,145),Enum.Material.Metal)
     tournamentGate.CanCollide=false
     sign(tournamentGate,"TORNEIOS RANQUEADOS\\nEM BREVE")
     -- Removed yellow tournament columns intersecting supporters.
-    local returnAnchor=piece("Ginasio portal de retorno",Vector3.new(8,0.3,6),Vector3.new(0,0.35,-53),blue,Enum.Material.Neon)
+    local returnAnchor=piece("Ginasio portal de retorno",Vector3.new(8,0.3,6),Vector3.new(0,0.35,53),blue,Enum.Material.Neon)
     returnAnchor.Transparency=0.45; returnAnchor.CanCollide=false
     sign(returnAnchor,"VOLTAR À CIDADE")
     for _,side in ipairs({-1,1}) do
-        piece("Retorno cidade pilar",Vector3.new(1.3,7,1.3),Vector3.new(side*4.8,3.5,-54),blue,Enum.Material.Metal)
+        piece("Retorno cidade pilar",Vector3.new(1.3,7,1.3),Vector3.new(side*4.8,3.5,54),blue,Enum.Material.Metal)
     end
-    piece("Retorno cidade arco",Vector3.new(11,1,1.5),Vector3.new(0,7.4,-54),gold,Enum.Material.Metal)
-    local returnGlow=piece("Retorno cidade luz",Vector3.new(8,5,0.25),Vector3.new(0,3,-54),blue,Enum.Material.Neon)
+    piece("Retorno cidade arco",Vector3.new(11,1,1.5),Vector3.new(0,7.4,54),gold,Enum.Material.Metal)
+    local returnGlow=piece("Retorno cidade luz",Vector3.new(8,5,0.25),Vector3.new(0,3,54),blue,Enum.Material.Neon)
     returnGlow.Transparency=0.65; returnGlow.CanCollide=false; returnGlow.CanTouch=false
     prompt(returnAnchor,"Voltar à cidade","Portal de saída",function(player)
         if within(player,returnAnchor.Position,12) then
