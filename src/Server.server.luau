@@ -640,7 +640,8 @@ local function claimDaily(player: Player)
     push(player, "Recompensa diaria: +" .. tostring(Config.DAILY_LOGIN_REWARD) .. " moedas. Sem sequencia obrigatoria!")
 end
 -- Mundo criado automaticamente ao abrir Play em qualquer Baseplate.
-part("Base", Vector3.new(275, 1, 250), Vector3.new(0, -0.5, 0), Color3.fromRGB(28, 38, 65))
+-- Natural grass is the default terrain wherever no plaza, road, building or park surface overrides it.
+part("Base", Vector3.new(275, 1, 250), Vector3.new(0, -0.5, 0), Color3.fromRGB(90,139,77), Enum.Material.Grass)
 -- Campus foundation: preserve all existing interaction coordinates.
 local Lighting = game:GetService("Lighting")
 Lighting.ClockTime = 15.5
@@ -678,10 +679,10 @@ local function ground(name: string, x: number, z: number, w: number, d: number, 
 end
 ground("Avenida central", 0, 0, 18, 240, asphalt)
 ground("Avenida transversal", 0, 0, 260, 12, asphalt)
-ground("Distrito laboratorio", -52, -85, 42, 36, concrete)
+part("Gramado distrito laboratorio",Vector3.new(42,0.14,36),Vector3.new(-52,0.09,-85),Color3.fromRGB(90,139,77),Enum.Material.Grass)
 -- The former gray PvE pad is removed; the old site is a flat grass lawn.
 part("Gramado antiga plataforma PvE",Vector3.new(24,0.14,36),Vector3.new(42,0.09,-85),Color3.fromRGB(90,139,77),Enum.Material.Grass)
-ground("Distrito PvP", 68, -85, 24, 36, concrete)
+part("Gramado futuro distrito PvP",Vector3.new(24,0.14,36),Vector3.new(68,0.09,-85),Color3.fromRGB(90,139,77),Enum.Material.Grass)
 local function portal(name: string, x: number, z: number, width: number, accent: Color3)
     for _, side in ipairs({-1, 1}) do
         part(name .. " coluna", Vector3.new(1.5, 8, 1.5), Vector3.new(x + side * width/2, 4, z), concrete, Enum.Material.Metal)
@@ -1298,9 +1299,9 @@ block("Portal PvE fundacao no solo",Vector3.new(13,0.16,8),Vector3.new(0,0.08,0)
     local titleAnchor=block("Texto flutuante PvE",Vector3.new(0.2,0.2,0.2),Vector3.new(0,10.5,0),dark)
     titleAnchor.Transparency=1; titleAnchor.CanCollide=false; titleAnchor.CanTouch=false; titleAnchor.CanQuery=false
     local billboard=Instance.new("BillboardGui")
-    billboard.Name="Titulo Area PvE"; billboard.Size=UDim2.fromOffset(430,100)
+    billboard.Name="Titulo Area PvE"; billboard.Size=UDim2.fromOffset(170,38)
     billboard.StudsOffsetWorldSpace=Vector3.new(0,0,0)
-    billboard.AlwaysOnTop=true; billboard.MaxDistance=125; billboard.Parent=titleAnchor
+    billboard.AlwaysOnTop=false; billboard.MaxDistance=65; billboard.Parent=titleAnchor
     local floatingText=Instance.new("TextLabel")
     floatingText.Size=UDim2.fromScale(1,1); floatingText.BackgroundTransparency=1
     floatingText.Text="ÁREA PVE"; floatingText.TextColor3=Color3.fromRGB(155,255,206)
@@ -1317,11 +1318,7 @@ block("Portal PvE fundacao no solo",Vector3.new(13,0.16,8),Vector3.new(0,0.08,0)
     label.Text="AREA PvE\\nBOSQUE DOS MONSTROS"
     label.TextColor3=Color3.fromRGB(240,255,233); label.TextStrokeTransparency=0.15
     label.TextScaled=true; label.Font=Enum.Font.GothamBlack; label.Parent=surface
-    local floor=block("Portal PvE caminho de runas",Vector3.new(5.7,0.12,6.5),Vector3.new(0,0.66,-1),dark)
-    floor.CanCollide=false
-    for k=1,5 do
-        block("Portal PvE marca no chao",Vector3.new(4.6,0.06,0.13),Vector3.new(0,0.75,-3.7+(k-1)*1.2),glowColor,Enum.Material.Neon).CanCollide=false
-    end
+    -- Keep the entrance as uninterrupted grass: no flashing/neon ground strips.
 end
 woodlandGate(PVE_GATE_POS)
 -- Raised opaque ground prevents the original baseplate from showing through.
