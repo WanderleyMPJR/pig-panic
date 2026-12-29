@@ -1491,9 +1491,9 @@ do
         local mount=piece(title.." suporte teto",Vector3.new(5.5,0.7,3.2),Vector3.new(-83.7,35.0,z),Color3.fromRGB(35,43,62),Enum.Material.Metal)
         mount.CanCollide=false; mount.CanTouch=false
         for _,offset in ipairs({-7,7}) do
-            local rod=piece(title.." haste suspensao",Vector3.new(0.65,8.0,0.65),Vector3.new(-83.7,31.0,z+offset),accent,Enum.Material.Metal)
+            local rod=piece(title.." haste suspensao",Vector3.new(0.65,4.5,0.65),Vector3.new(-83.7,32.75,z+offset),accent,Enum.Material.Metal)
             rod.CanCollide=false; rod.CanTouch=false
-            local collar=piece(title.." fixacao monitor",Vector3.new(1.15,0.55,1.15),Vector3.new(-83.7,29.2,z+offset),accent,Enum.Material.Metal)
+            local collar=piece(title.." fixacao monitor",Vector3.new(1.15,0.55,1.15),Vector3.new(-83.7,30.65,z+offset),accent,Enum.Material.Metal)
             collar.CanCollide=false; collar.CanTouch=false
         end
         local screen=Instance.new("SurfaceGui")
