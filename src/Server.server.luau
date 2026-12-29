@@ -1601,74 +1601,63 @@ do
     end)
     -- Main-city portal architecture (the city interaction is declared earlier).
     local gate=Config.ARENA_PVP_POS
-    -- Premium PvP gateway: monumental, full silhouette, layered navy stone and blue energy.
-    local navy=Color3.fromRGB(7,19,43)
-    local midnight=Color3.fromRGB(3,10,27)
-    local royal=Color3.fromRGB(12,45,105)
-    local blue=Color3.fromRGB(20,105,255)
-    local ice=Color3.fromRGB(105,195,255)
+    -- PvP portal rebuilt as a clearly visible, open gateway (not a solid column).
+    -- Keep the city-side location and the existing PvP travel interaction unchanged.
+    local navy=Color3.fromRGB(6,19,45)
+    local blue=Color3.fromRGB(8,65,175)
+    local electric=Color3.fromRGB(35,135,255)
+    local ice=Color3.fromRGB(125,205,255)
+    local silver=Color3.fromRGB(105,132,165)
     local gold=Color3.fromRGB(190,151,76)
-    local silver=Color3.fromRGB(119,148,184)
-    local function decor(name,size,pos,color,material)
+    local function trim(name,size,pos,color,material)
         local p=part(name,size,pos,color,material or Enum.Material.Metal)
-        p.CanCollide=false; p.CanTouch=false; p.CanQuery=false
+        p.CanCollide=false; p.CanTouch=false
         return p
     end
-    -- Broad stepped foundation fills the approach and visually anchors the gate.
-    local base=part("Portal PvP grande plataforma",Vector3.new(17,0.65,11),Vector3.new(gate.X,0.32,gate.Z+2.4),midnight,Enum.Material.Metal)
-    base.CanCollide=true
-    decor("Portal PvP degrau superior",Vector3.new(15.5,0.32,9.4),Vector3.new(gate.X,0.78,gate.Z+2.1),royal,Enum.Material.Metal)
-    decor("Portal PvP filete dourado piso",Vector3.new(14.5,0.08,0.16),Vector3.new(gate.X,0.96,gate.Z+6.3),gold)
-    local carpet=decor("Portal PvP passadeira azul",Vector3.new(8.4,0.1,8.5),Vector3.new(gate.X,0.99,gate.Z+5.2),Color3.fromRGB(8,37,89),Enum.Material.Fabric)
+    -- Broad, low plinth with a clear approach.
+    local plinth=part("Portal PvP base monumental",Vector3.new(15,0.55,9),gate+Vector3.new(0,0.28,1.8),navy,Enum.Material.Metal)
+    plinth.CanCollide=true
+    trim("Portal PvP base superior",Vector3.new(14,0.18,8),gate+Vector3.new(0,0.62,1.7),blue)
+    -- Two substantial side pillars and a top lintel form a true doorway.
     for _,side in ipairs({-1,1}) do
-        -- Massive stepped pillars with beveled-looking layered shoulders.
-        decor("Portal PvP base coluna",Vector3.new(3.5,1.1,3.4),Vector3.new(gate.X+side*5.15,1.35,gate.Z),midnight)
-        decor("Portal PvP soco coluna",Vector3.new(2.9,1.0,2.9),Vector3.new(gate.X+side*5.15,2.3,gate.Z),silver)
-        decor("Portal PvP pilar monumental",Vector3.new(2.45,6.9,2.55),Vector3.new(gate.X+side*5.15,6.1,gate.Z),navy)
-        decor("Portal PvP painel coluna",Vector3.new(1.55,5.4,0.16),Vector3.new(gate.X+side*5.15,6.1,gate.Z-1.31),royal)
-        decor("Portal PvP filete vertical",Vector3.new(0.13,6.1,0.12),Vector3.new(gate.X+side*4.28,6.1,gate.Z-1.42),ice,Enum.Material.Neon)
-        decor("Portal PvP capitel largo",Vector3.new(3.8,1.15,3.55),Vector3.new(gate.X+side*5.15,10.05,gate.Z),midnight)
-        decor("Portal PvP detalhe capitel",Vector3.new(3.35,0.18,3.25),Vector3.new(gate.X+side*5.15,10.72,gate.Z),gold)
-        -- Blue crystal pylons and warm lanterns add layered light.
-        local crystal=decor("Portal PvP cristal azul",Vector3.new(1.15,2.3,1.15),Vector3.new(gate.X+side*7.25,3.3,gate.Z-0.1),ice,Enum.Material.Neon)
-        crystal.Shape=Enum.PartType.Diamond
-        local lamp=decor("Portal PvP lampiao",Vector3.new(0.9,1.25,0.8),Vector3.new(gate.X+side*5.15,7.8,gate.Z-1.55),Color3.fromRGB(255,190,91),Enum.Material.Neon)
-        local light=Instance.new("PointLight"); light.Color=Color3.fromRGB(66,145,255); light.Range=18; light.Brightness=2.1; light.Parent=crystal
-        local warm=Instance.new("PointLight"); warm.Color=Color3.fromRGB(255,177,83); warm.Range=10; warm.Brightness=0.8; warm.Parent=lamp
-        -- Sword-and-shield heraldic banners on both outer faces.
-        local banner=decor("Portal PvP bandeira",Vector3.new(0.16,3.5,2.2),Vector3.new(gate.X+side*7.15,7.3,gate.Z-1.15),navy,Enum.Material.Fabric)
-        decor("Portal PvP brasao bandeira",Vector3.new(0.22,0.85,0.85),Vector3.new(gate.X+side*7.27,7.3,gate.Z-1.2),gold,Enum.Material.Neon)
+        trim("Portal PvP pe direito base",Vector3.new(3.1,1.1,3.0),gate+Vector3.new(side*4.8,1.15,0),silver)
+        trim("Portal PvP coluna macica",Vector3.new(2.35,7.0,2.55),gate+Vector3.new(side*4.8,5.1,0),navy)
+        trim("Portal PvP face coluna",Vector3.new(1.8,5.8,0.18),gate+Vector3.new(side*4.8,5.1,-1.3),blue)
+        trim("Portal PvP filete luminoso",Vector3.new(0.14,6.1,0.16),gate+Vector3.new(side*3.95,5.1,-1.42),electric,Enum.Material.Neon)
+        trim("Portal PvP capitel",Vector3.new(3.3,1.0,3.0),gate+Vector3.new(side*4.8,9.1,0),navy)
+        trim("Portal PvP capitel dourado",Vector3.new(3.45,0.16,3.1),gate+Vector3.new(side*4.8,9.68,0),gold)
+        local lamp=trim("Portal PvP cristal lateral",Vector3.new(0.9,1.8,0.8),gate+Vector3.new(side*6.7,2.1,-0.2),ice,Enum.Material.Neon)
+        local light=Instance.new("PointLight");light.Color=Color3.fromRGB(40,125,255);light.Range=16;light.Brightness=2;light.Parent=lamp
     end
-    -- Heavy layered lintel closes the frame into a single monumental gateway.
-    decor("Portal PvP travessa estrutural",Vector3.new(12.8,2.0,3.7),Vector3.new(gate.X,11.25,gate.Z),navy)
-    decor("Portal PvP friso frontal",Vector3.new(11.8,0.22,0.18),Vector3.new(gate.X,12.12,gate.Z-1.91),gold)
-    decor("Portal PvP friso azul",Vector3.new(11.2,0.16,0.16),Vector3.new(gate.X,10.28,gate.Z-1.93),blue,Enum.Material.Neon)
-    -- Deep-blue energy vortex, centered and framed, with layered glow.
-    local energy=decor("Portal PvP vortice azul",Vector3.new(6.5,7.6,0.28),Vector3.new(gate.X,5.55,gate.Z-0.72),Color3.fromRGB(5,35,112),Enum.Material.Neon)
-    energy.Transparency=0.12
-    local energyLight=Instance.new("PointLight"); energyLight.Color=Color3.fromRGB(25,105,255); energyLight.Range=25; energyLight.Brightness=3; energyLight.Parent=energy
-    local inner=decor("Portal PvP nucleo energia",Vector3.new(5.5,6.5,0.18),Vector3.new(gate.X,5.55,gate.Z-0.92),Color3.fromRGB(8,62,170),Enum.Material.ForceField)
-    inner.Transparency=0.25
-    -- Crossed swords crest with a shield-like central medallion above the arch.
+    trim("Portal PvP lintel superior",Vector3.new(11.8,1.7,3.1),gate+Vector3.new(0,9.25,0),navy)
+    trim("Portal PvP filete do lintel",Vector3.new(10.8,0.18,0.14),gate+Vector3.new(0,8.35,-1.58),gold)
+    -- The actual portal: a large, uninterrupted blue energy surface in the doorway.
+    local portal=part("Portal PvP PORTAL AZUL",Vector3.new(6.4,7.4,0.32),gate+Vector3.new(0,4.65,-1.15),Color3.fromRGB(5,39,116),Enum.Material.Neon)
+    portal.Transparency=0.08;portal.CanCollide=false;portal.CanTouch=false;portal.CanQuery=false
+    local glow=Instance.new("PointLight");glow.Color=Color3.fromRGB(25,105,255);glow.Range=26;glow.Brightness=3.5;glow.Parent=portal
+    local inner=trim("Portal PvP nucleo luminoso",Vector3.new(5.55,6.65,0.12),gate+Vector3.new(0,4.65,-1.36),Color3.fromRGB(10,76,190),Enum.Material.ForceField)
+    inner.Transparency=0.3
+    -- Blue energy bands on the portal surface make the gateway read as an active portal.
+    for n=1,5 do
+        local band=trim("Portal PvP onda de energia",Vector3.new(5.5,0.07,0.08),gate+Vector3.new(0,1.8+n*1.12,-1.48),ice,Enum.Material.Neon)
+        band.Transparency=0.2
+    end
+    -- Crossed swords emblem centered above the doorway.
     for _,side in ipairs({-1,1}) do
-        local sword=decor("Portal PvP espada heraldica",Vector3.new(0.42,4.4,0.3),Vector3.new(gate.X+side*0.8,14.0,gate.Z-2.05),silver)
-        sword.CFrame=CFrame.new(sword.Position)*CFrame.Angles(0,0,-math.rad(side*43))
-        local guard=decor("Portal PvP guarda espada",Vector3.new(1.7,0.24,0.34),Vector3.new(gate.X+side*0.8,12.55,gate.Z-2.05),gold)
-        guard.CFrame=CFrame.new(guard.Position)*CFrame.Angles(0,0,-math.rad(side*43))
-        local grip=decor("Portal PvP cabo espada",Vector3.new(0.34,1.05,0.32),Vector3.new(gate.X+side*0.8,11.65,gate.Z-2.05),Color3.fromRGB(74,43,31),Enum.Material.Wood)
-        grip.CFrame=CFrame.new(grip.Position)*CFrame.Angles(0,0,-math.rad(side*43))
+        local blade=trim("Portal PvP espada cruzada lamina",Vector3.new(0.38,3.5,0.28),gate+Vector3.new(side*0.62,12.0,-1.8),silver)
+        blade.CFrame=CFrame.new(blade.Position)*CFrame.Angles(0,0,-math.rad(side*42))
+        local guard=trim("Portal PvP espada cruzada guarda",Vector3.new(1.35,0.2,0.3),gate+Vector3.new(side*0.62,10.85,-1.8),gold)
+        guard.CFrame=CFrame.new(guard.Position)*CFrame.Angles(0,0,-math.rad(side*42))
+        local grip=trim("Portal PvP espada cruzada cabo",Vector3.new(0.3,0.85,0.28),gate+Vector3.new(side*0.62,10.1,-1.8),Color3.fromRGB(75,47,34),Enum.Material.Wood)
+        grip.CFrame=CFrame.new(grip.Position)*CFrame.Angles(0,0,-math.rad(side*42))
     end
-    decor("Portal PvP medalhao central",Vector3.new(1.35,1.35,0.45),Vector3.new(gate.X,13.35,gate.Z-2.35),gold)
-    local title=part("Portal PvP titulo suporte",Vector3.new(0.2,0.2,0.2),Vector3.new(gate.X,12.9,gate.Z-2.5),navy)
-    title.Transparency=1; title.CanCollide=false; title.CanTouch=false
+    local title=part("Portal PvP letreiro suporte",Vector3.new(0.2,0.2,0.2),gate+Vector3.new(0,10.55,-2.0),navy)
+    title.Transparency=1;title.CanCollide=false;title.CanTouch=false
     sign(title,"ARENA PvP")
-    -- Blue floor lighting and symmetrical approach markers.
+    -- Symmetric blue floor guides; no walls or solid pieces across the doorway.
     for _,side in ipairs({-1,1}) do
-        decor("Portal PvP guia de luz no piso",Vector3.new(0.12,0.06,8),Vector3.new(gate.X+side*6.8,1.0,gate.Z+4.5),blue,Enum.Material.Neon)
-        decor("Portal PvP balizador",Vector3.new(0.65,0.65,0.65),Vector3.new(gate.X+side*7.7,1.25,gate.Z+1.6),ice,Enum.Material.Neon)
+        trim("Portal PvP guia no piso",Vector3.new(0.12,0.06,7),gate+Vector3.new(side*6.3,0.72,4.2),electric,Enum.Material.Neon)
     end
-    local approach=part("Portal PvP caminho",Vector3.new(10,0.16,8),Vector3.new(gate.X,0.1,gate.Z+8.0),Color3.fromRGB(12,29,61),Enum.Material.Metal)
-    approach.CanCollide=true
 
 end
 -- Independent PvE woodland, not a numbered progression world.
