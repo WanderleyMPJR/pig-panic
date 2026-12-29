@@ -1327,13 +1327,13 @@ do
             local radius=66+(tier-1)*4.5
             local height=2+tier*2.7
             local stand=ringPart("Estadio arquibancada circular",radius,angle,height/2,8,height,4.9,Color3.fromRGB(69,79,99),Enum.Material.Concrete)
-            stand.CanCollide=false -- decorative tier must not wall off spectator circulation
+            stand.CanCollide=true -- stands are solid, spectators stay in their seats
             local seat=ringPart("Estadio assento circular",radius,angle,height+0.25,7,0.5,4.4,spectatorColors[(tier+segment)%3+1],Enum.Material.SmoothPlastic)
-            seat.CanCollide=false
+            seat.CanCollide=true
         end
         if not south then
             local facade=ringPart("Estadio parede circular",86,angle,18,9,34,2,Color3.fromRGB(55,72,98),Enum.Material.Concrete)
-            facade.CanCollide=false -- the invisible site perimeter already defines the world boundary
+            facade.CanCollide=true -- outside players cannot walk through the stadium
         end
         ringPart("Estadio aro iluminado",85,angle,31,8,0.55,0.8,segment%2==0 and blue or red,Enum.Material.Neon)
         -- Populate every tier with real Roblox R15 avatar rigs, no primitive mannequins.
@@ -1342,44 +1342,96 @@ do
             local rad=math.rad(angle)
             local radius=66+(tier-1)*4.5
             local seatHeight=2+tier*2.7
-            table.insert(fanSpawnPoints,PVP_STADIUM+Vector3.new(math.sin(rad)*radius,seatHeight+3,centerZ+math.cos(rad)*radius))
+            table.insert(fanSpawnPoints,PVP_STADIUM+Vector3.new(math.sin(rad)*radius,seatHeight+1.15,centerZ+math.cos(rad)*radius))
         end
     end
-    -- Roblox avatar crowd: genuine R15 character models built from HumanoidDescriptions.
-    -- Fixed in place and non-interactive; batch creation avoids stalling server startup.
+    -- Two continuous concentric invisible collision rings protect the stands
+    -- from both the interior and the exterior. The city portal is the only entrance.
+    for segment=0,95 do
+        local angle=segment*360/96
+        local function barrierRing(name,radius,height)
+            local wall=ringPart(name,radius,angle,height/2,6.2,height,1.8,charcoal)
+            wall.Transparency=1; wall.CanCollide=true; wall.CanTouch=false
+            wall.CanQuery=true; wall.CastShadow=false
+        end
+        barrierRing("Arquibancada barreira interna",60,28)
+        barrierRing("Arquibancada barreira externa",87.5,33)
+    end
+    -- Create R15 supporter templates before parenting to Workspace.
+    -- This prevents temporary heads/parts appearing at the map spawn.
     task.spawn(function()
-        local outfits={
-            {shirt=blue,pants=Color3.fromRGB(38,47,74)},
-            {shirt=red,pants=Color3.fromRGB(49,43,60)},
-            {shirt=Color3.fromRGB(236,199,78),pants=Color3.fromRGB(49,58,78)},
-            {shirt=Color3.fromRGB(77,178,128),pants=Color3.fromRGB(39,46,63)}
+        local wardrobe={
+            {top=blue,bottom=Color3.fromRGB(31,45,75)},
+            {top=red,bottom=Color3.fromRGB(44,43,64)},
+            {top=Color3.fromRGB(234,194,71),bottom=Color3.fromRGB(55,65,83)},
+            {top=Color3.fromRGB(62,171,116),bottom=Color3.fromRGB(35,47,64)},
+            {top=Color3.fromRGB(178,99,203),bottom=Color3.fromRGB(49,52,71)},
+            {top=Color3.fromRGB(240,130,60),bottom=Color3.fromRGB(55,56,71)}
         }
-        for index,pos in ipairs(fanSpawnPoints) do
-            local style=outfits[(index-1)%#outfits+1]
+        local templates: {Model}={}
+        for i,style in ipairs(wardrobe) do
             local desc=Instance.new("HumanoidDescription")
-            desc.HeadColor=Color3.fromRGB(219,174,135)
+            desc.HeadColor=Color3.fromRGB(220,172,130)
             desc.LeftArmColor=desc.HeadColor; desc.RightArmColor=desc.HeadColor
-            desc.LeftLegColor=style.pants; desc.RightLegColor=style.pants
-            desc.TorsoColor=style.shirt
+            desc.LeftLegColor=style.bottom; desc.RightLegColor=style.bottom
+            desc.TorsoColor=style.top
             local ok,rig=pcall(function()
-                return Players:CreateHumanoidModelFromDescription(desc,Enum.HumanoidRigType.R15)
+                return Players:CreateHumanoidModelFromDescriptionAsync(desc,Enum.HumanoidRigType.R15)
             end)
             desc:Destroy()
             if ok and rig then
-                rig.Name="Torcedor Roblox fixo "..index
-                rig.Parent=worldFolder
-                rig:PivotTo(CFrame.new(pos)*CFrame.Angles(0,math.atan2(-pos.X+PVP_STADIUM.X,-pos.Z+PVP_STADIUM.Z-centerZ),0))
+                rig.Archivable=true
                 for _,item in ipairs(rig:GetDescendants()) do
                     if item:IsA("BasePart") then
                         item.Anchored=true; item.CanCollide=false; item.CanTouch=false; item.CanQuery=false
                     elseif item:IsA("Humanoid") then
                         item.DisplayDistanceType=Enum.HumanoidDisplayDistanceType.None
-                        item.BreakJointsOnDeath=false
+                    elseif item:IsA("Script") or item:IsA("LocalScript") then
+                        item:Destroy()
                     end
                 end
+                rig.Parent=nil
+                table.insert(templates,rig)
+            else
+                warn("Ginasio: nao foi possivel criar modelo R15 de torcedor",i)
             end
-            if index%8==0 then task.wait() end
         end
+        if #templates==0 then warn("Ginasio: nenhum torcedor R15 foi gerado") return end
+        local crowd=Instance.new("Folder")
+        crowd.Name="Torcedores Roblox - arquibancadas"
+        crowd.Parent=worldFolder
+        for index,pos in ipairs(fanSpawnPoints) do
+            local fan=templates[(index-1)%#templates+1]:Clone()
+            fan.Name="Torcedor fixo "..index
+            -- Rig pivot is at its feet; align directly above the circular seat.
+            local relative=pos-PVP_STADIUM
+            local lookAt=PVP_STADIUM+Vector3.new(0,pos.Y-PVP_STADIUM.Y,centerZ)
+            fan:PivotTo(CFrame.lookAt(pos,lookAt))
+            -- Cosmetic hat and snack props, fixed to avatar head/hand.
+            local head=fan:FindFirstChild("Head")
+            if head and head:IsA("BasePart") and index%3==0 then
+                local cap=Instance.new("Part")
+                cap.Name="Bone de torcedor"; cap.Size=Vector3.new(1.1,0.23,1.1)
+                cap.Color=index%2==0 and blue or red
+                cap.Anchored=true; cap.CanCollide=false; cap.CanTouch=false; cap.CanQuery=false
+                cap.CFrame=head.CFrame*CFrame.new(0,0.55,0); cap.Parent=fan
+                local brim=cap:Clone(); brim.Name="Aba do bone"
+                brim.Size=Vector3.new(1.1,0.12,0.55)
+                brim.CFrame=head.CFrame*CFrame.new(0,0.52,-0.65); brim.Parent=fan
+            end
+            local hand=fan:FindFirstChild("RightHand")
+            if hand and hand:IsA("BasePart") and index%5==0 then
+                local snack=Instance.new("Part")
+                snack.Name="Pipoca de torcedor"; snack.Size=Vector3.new(0.55,0.75,0.55)
+                snack.Color=Color3.fromRGB(242,213,108)
+                snack.Material=Enum.Material.SmoothPlastic
+                snack.Anchored=true; snack.CanCollide=false; snack.CanTouch=false; snack.CanQuery=false
+                snack.CFrame=hand.CFrame*CFrame.new(0,-0.25,-0.25); snack.Parent=fan
+            end
+            fan.Parent=crowd -- only parent after full positioning and accessories
+            if index%24==0 then task.wait() end
+        end
+        for _,template in ipairs(templates) do template:Destroy() end
     end)
     -- Front portal remains reachable; circular facade spans above it.
     piece("Estadio arco entrada",Vector3.new(25,9,2),Vector3.new(0,29,-82),gold,Enum.Material.Metal)
