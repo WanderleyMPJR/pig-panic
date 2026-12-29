@@ -1094,9 +1094,9 @@ end
 local lab = part("Laboratorio de clones", Vector3.new(15, 1, 14), Config.LAB_POS, Color3.fromRGB(246, 190, 91), Enum.Material.SmoothPlastic)
 sign(lab, "LABORATÓRIO\nCRIAR NOVOS MINI-MES")
 prompt(lab, "Criar clone", "Laboratório", unlockSlot)
-local pve = part("Arena PvE", Vector3.new(10, 0.5, 8), Config.ARENA_PVE_POS, Color3.fromRGB(75, 113, 95), Enum.Material.SmoothPlastic)
-sign(pve, "PVE\nBOSQUE")
-prompt(pve, "Viajar ao bosque", "Portal PvE", beginPvE)
+local pve = part("Interacao Portal PvE", Vector3.new(9, 0.3, 7), Vector3.new(Config.ARENA_PVE_POS.X,0.22,Config.ARENA_PVE_POS.Z+4), Color3.fromRGB(75, 113, 95), Enum.Material.Slate)
+pve.Transparency=1; pve.CanCollide=false; pve.CanTouch=false
+prompt(pve, "Entrar no bosque", "PORTAL PvE", beginPvE)
 local pvp = part("Arena PvP", Vector3.new(10, 0.5, 8), Config.ARENA_PVP_POS, Color3.fromRGB(168, 122, 249), Enum.Material.SmoothPlastic)
 sign(pvp, "ARENA PvP\nDESAFIE OUTRO JOGADOR")
 prompt(pvp, "Entrar na fila", "Arena PvP", queuePvP)
@@ -1261,14 +1261,50 @@ local function arenaShell(name: string, center: Vector3, accent: Color3)
 end
 -- Independent PvE woodland, not a numbered progression world.
 local function woodlandGate(center: Vector3)
-    for _,side in ipairs({-1,1}) do
-        part("Portal coluna",Vector3.new(1.8,9,2),center+Vector3.new(side*4,4.5,0),Color3.fromRGB(80,91,83),Enum.Material.Slate)
+    -- Grounded ancient-stone PvE gateway, distinct from the PvP arena.
+    local stone=Color3.fromRGB(82,89,85)
+    local dark=Color3.fromRGB(48,58,55)
+    local moss=Color3.fromRGB(61,108,64)
+    local glowColor=Color3.fromRGB(68,230,165)
+    local function block(name,size,offset,color,material)
+        return part(name,size,center+offset,color,material or Enum.Material.Slate)
     end
-    part("Portal arco",Vector3.new(10,1.6,2),center+Vector3.new(0,9,0),Color3.fromRGB(80,91,83),Enum.Material.Slate)
-    local glow=decor("Portal energia",Vector3.new(6.2,8,0.4),center+Vector3.new(0,4.5,0),Color3.fromRGB(80,240,180),Enum.Material.Neon)
-    glow.Transparency=0.4
+    block("Portal PvE fundacao no solo",Vector3.new(13,0.6,8),Vector3.new(0,0.3,0),dark)
+    for _,side in ipairs({-1,1}) do
+        block("Portal PvE escadaria lateral",Vector3.new(2.2,0.8,6),Vector3.new(side*5.3,0.4,0),stone)
+        for level=1,4 do
+            block("Portal PvE pedras da coluna",Vector3.new(2.2-level*0.08,1.65,2.25),Vector3.new(side*4.2,0.9+(level-1)*1.62,0),level%2==0 and dark or stone)
+        end
+        block("Portal PvE capitel",Vector3.new(2.9,0.85,2.8),Vector3.new(side*4.2,7.2,0),stone)
+        block("Portal PvE musgo da coluna",Vector3.new(1.65,0.16,1.8),Vector3.new(side*4.2,5.85,-0.2),moss,Enum.Material.Grass)
+        for k=1,3 do
+            block("Portal PvE runa",Vector3.new(0.22,0.46,0.13),Vector3.new(side*4.2,1.7+k*1.25,-1.19),glowColor,Enum.Material.Neon)
+        end
+        block("Portal PvE braseiro",Vector3.new(1.1,1.4,1.1),Vector3.new(side*6.2,1.2,-2.7),stone)
+        local fire=block("Portal PvE luz magica",Vector3.new(0.7,0.8,0.7),Vector3.new(side*6.2,2.25,-2.7),glowColor,Enum.Material.Neon)
+        fire.CanCollide=false
+        local light=Instance.new("PointLight")
+        light.Color=glowColor; light.Range=13; light.Brightness=1.6; light.Parent=fire
+    end
+    block("Portal PvE lintel antigo",Vector3.new(11,1.6,2.8),Vector3.new(0,8.1,0),stone)
+    block("Portal PvE coroamento",Vector3.new(12.4,0.45,3.1),Vector3.new(0,9.1,0),dark)
+    local energy=block("Portal PvE passagem luminosa",Vector3.new(6.1,6.4,0.25),Vector3.new(0,3.9,0),glowColor,Enum.Material.Neon)
+    energy.Transparency=0.55; energy.CanCollide=false; energy.CanTouch=false; energy.CanQuery=false
+    local surface=Instance.new("SurfaceGui")
+    surface.Face=Enum.NormalId.Front; surface.AlwaysOnTop=true
+    surface.PixelsPerStud=65; surface.Parent=energy
+    local label=Instance.new("TextLabel")
+    label.Size=UDim2.fromScale(1,1); label.BackgroundTransparency=1
+    label.Text="AREA PvE\\nBOSQUE DOS MONSTROS"
+    label.TextColor3=Color3.fromRGB(240,255,233); label.TextStrokeTransparency=0.15
+    label.TextScaled=true; label.Font=Enum.Font.GothamBlack; label.Parent=surface
+    local floor=block("Portal PvE caminho de runas",Vector3.new(5.7,0.12,6.5),Vector3.new(0,0.66,-1),dark)
+    floor.CanCollide=false
+    for k=1,5 do
+        block("Portal PvE marca no chao",Vector3.new(4.6,0.06,0.13),Vector3.new(0,0.75,-3.7+(k-1)*1.2),glowColor,Enum.Material.Neon).CanCollide=false
+    end
 end
-woodlandGate(Config.ARENA_PVE_POS+Vector3.new(0,0.5,4))
+woodlandGate(Vector3.new(Config.ARENA_PVE_POS.X,0,Config.ARENA_PVE_POS.Z+4))
 -- Raised opaque ground prevents the original baseplate from showing through.
 part("Bosque solo",Vector3.new(220,4,220),FOREST+Vector3.new(0,-1.65,0),Color3.fromRGB(67,105,49),Enum.Material.Grass)
 for _,side in ipairs({-1,1}) do
