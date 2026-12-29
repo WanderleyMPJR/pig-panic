@@ -1120,7 +1120,7 @@ local pvp=part("Portal para Ginasio PvP",Vector3.new(8,0.25,6),Vector3.new(Confi
 pvp.Transparency=1; pvp.CanCollide=false; pvp.CanTouch=false
 prompt(pvp,"Viajar ao ginásio","PORTAL PvP",function(player)
     if within(player,Config.ARENA_PVP_POS,Config.ARENA_DISTANCE) then
-        forestTravel(player,PVP_STADIUM+Vector3.new(0,4,-61))
+        forestTravel(player,PVP_STADIUM+Vector3.new(0,5,-54))
     end
 end)
 
@@ -1310,6 +1310,7 @@ do
     -- Angled rings make a continuous bowl with spectator tiers.
     local spectatorColors={Color3.fromRGB(67,94,145),Color3.fromRGB(169,70,81),Color3.fromRGB(94,108,130)}
     local rng=Random.new(1451)
+    local fanSpawnPoints: {Vector3} = {}
     local function ringPart(name,radius,angle,y,width,height,depth,color,material)
         local angleRad=math.rad(angle)
         local x=math.sin(angleRad)*radius
@@ -1325,37 +1326,61 @@ do
         for tier=1,4 do
             local radius=66+(tier-1)*4.5
             local height=2+tier*2.7
-            ringPart("Estadio arquibancada circular",radius,angle,height/2,8,height,4.9,Color3.fromRGB(69,79,99),Enum.Material.Concrete)
-            ringPart("Estadio assento circular",radius,angle,height+0.25,7,0.5,4.4,spectatorColors[(tier+segment)%3+1],Enum.Material.SmoothPlastic)
+            local stand=ringPart("Estadio arquibancada circular",radius,angle,height/2,8,height,4.9,Color3.fromRGB(69,79,99),Enum.Material.Concrete)
+            stand.CanCollide=false -- decorative tier must not wall off spectator circulation
+            local seat=ringPart("Estadio assento circular",radius,angle,height+0.25,7,0.5,4.4,spectatorColors[(tier+segment)%3+1],Enum.Material.SmoothPlastic)
+            seat.CanCollide=false
         end
         if not south then
-            ringPart("Estadio parede circular",86,angle,18,9,34,2,Color3.fromRGB(55,72,98),Enum.Material.Concrete)
+            local facade=ringPart("Estadio parede circular",86,angle,18,9,34,2,Color3.fromRGB(55,72,98),Enum.Material.Concrete)
+            facade.CanCollide=false -- the invisible site perimeter already defines the world boundary
         end
         ringPart("Estadio aro iluminado",85,angle,31,8,0.55,0.8,segment%2==0 and blue or red,Enum.Material.Neon)
-        -- Anchored, decorative supporters; no humanoid, AI, prompts or interaction.
-        if segment%2==0 then
-            for tier=2,4 do
-                local angleRad=math.rad(angle)
-                local r=66+(tier-1)*4.5
-                local height=2+tier*2.7
-                local pos=Vector3.new(math.sin(angleRad)*r,height+1.5,centerZ+math.cos(angleRad)*r)
-                local fanColor=Color3.fromRGB(rng:NextInteger(55,230),rng:NextInteger(65,210),rng:NextInteger(70,225))
-                local fan=Instance.new("Model"); fan.Name="Torcedor decorativo fixo"; fan.Parent=worldFolder
-                local function limb(name,size,offset,color,shape)
-                    local p=Instance.new("Part"); p.Name=name; p.Anchored=true; p.CanCollide=false; p.CanTouch=false; p.CanQuery=false
-                    p.Size=size; p.Color=color; p.Material=Enum.Material.SmoothPlastic
-                    if shape then p.Shape=shape end
-                    p.Position=PVP_STADIUM+pos+offset; p.Parent=fan
-                end
-                limb("Torso",Vector3.new(1.15,1.4,0.7),Vector3.new(0,0,0),fanColor)
-                limb("Cabeca",Vector3.new(0.8,0.8,0.8),Vector3.new(0,1.12,0),Color3.fromRGB(219,170,129),Enum.PartType.Ball)
-                limb("Braco esquerdo",Vector3.new(0.35,1.15,0.4),Vector3.new(-0.8,0.1,0),fanColor)
-                limb("Braco direito",Vector3.new(0.35,1.15,0.4),Vector3.new(0.8,0.1,0),fanColor)
-                limb("Perna esquerda",Vector3.new(0.4,0.8,0.5),Vector3.new(-0.3,-1.0,0),Color3.fromRGB(38,48,68))
-                limb("Perna direita",Vector3.new(0.4,0.8,0.5),Vector3.new(0.3,-1.0,0),Color3.fromRGB(38,48,68))
-            end
+        -- Populate every tier with real Roblox R15 avatar rigs, no primitive mannequins.
+        -- One avatar per seat segment, 4 tiers x 64 segments = 256 fixed supporters.
+        for tier=1,4 do
+            local rad=math.rad(angle)
+            local radius=66+(tier-1)*4.5
+            local seatHeight=2+tier*2.7
+            table.insert(fanSpawnPoints,PVP_STADIUM+Vector3.new(math.sin(rad)*radius,seatHeight+3,centerZ+math.cos(rad)*radius))
         end
     end
+    -- Roblox avatar crowd: genuine R15 character models built from HumanoidDescriptions.
+    -- Fixed in place and non-interactive; batch creation avoids stalling server startup.
+    task.spawn(function()
+        local outfits={
+            {shirt=blue,pants=Color3.fromRGB(38,47,74)},
+            {shirt=red,pants=Color3.fromRGB(49,43,60)},
+            {shirt=Color3.fromRGB(236,199,78),pants=Color3.fromRGB(49,58,78)},
+            {shirt=Color3.fromRGB(77,178,128),pants=Color3.fromRGB(39,46,63)}
+        }
+        for index,pos in ipairs(fanSpawnPoints) do
+            local style=outfits[(index-1)%#outfits+1]
+            local desc=Instance.new("HumanoidDescription")
+            desc.HeadColor=Color3.fromRGB(219,174,135)
+            desc.LeftArmColor=desc.HeadColor; desc.RightArmColor=desc.HeadColor
+            desc.LeftLegColor=style.pants; desc.RightLegColor=style.pants
+            desc.TorsoColor=style.shirt
+            local ok,rig=pcall(function()
+                return Players:CreateHumanoidModelFromDescription(desc,Enum.HumanoidRigType.R15)
+            end)
+            desc:Destroy()
+            if ok and rig then
+                rig.Name="Torcedor Roblox fixo "..index
+                rig.Parent=worldFolder
+                rig:PivotTo(CFrame.new(pos)*CFrame.Angles(0,math.atan2(-pos.X+PVP_STADIUM.X,-pos.Z+PVP_STADIUM.Z-centerZ),0))
+                for _,item in ipairs(rig:GetDescendants()) do
+                    if item:IsA("BasePart") then
+                        item.Anchored=true; item.CanCollide=false; item.CanTouch=false; item.CanQuery=false
+                    elseif item:IsA("Humanoid") then
+                        item.DisplayDistanceType=Enum.HumanoidDisplayDistanceType.None
+                        item.BreakJointsOnDeath=false
+                    end
+                end
+            end
+            if index%8==0 then task.wait() end
+        end
+    end)
     -- Front portal remains reachable; circular facade spans above it.
     piece("Estadio arco entrada",Vector3.new(25,9,2),Vector3.new(0,29,-82),gold,Enum.Material.Metal)
     for _,x in ipairs({-34,34}) do
