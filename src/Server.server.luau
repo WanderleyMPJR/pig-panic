@@ -584,7 +584,7 @@ local function beginPvE(player: Player)
 end
 local function queuePvP(player: Player)
     if busy[player] or not profiles[player] then return end
-    if not within(player, PVP_STADIUM+Vector3.new(0,1,-54), 19) then push(player, "Entre no ginásio e use o terminal de duelos."); return end
+    if not within(player, PVP_STADIUM+Vector3.new(0,1,-44), 19) then push(player, "Entre no ginásio e use o terminal de duelos."); return end
     if throttled(player, "PvP", 2) then return end
     for _, queued in ipairs(pvpQueue) do
         if queued == player then
@@ -1120,7 +1120,7 @@ local pvp=part("Portal para Ginasio PvP",Vector3.new(8,0.25,6),Vector3.new(Confi
 pvp.Transparency=1; pvp.CanCollide=false; pvp.CanTouch=false
 prompt(pvp,"Viajar ao ginásio","PORTAL PvP",function(player)
     if within(player,Config.ARENA_PVP_POS,Config.ARENA_DISTANCE) then
-        forestTravel(player,PVP_STADIUM+Vector3.new(0,5,-54))
+        forestTravel(player,PVP_STADIUM+Vector3.new(0,5,-44))
     end
 end)
 
@@ -1303,10 +1303,11 @@ do
     end
     -- Circular enclosed stadium: 64 radial segments and a continuous circular roof.
     local centerZ=4
-    local stadiumFloor=piece("Estadio piso circular",Vector3.new(1.1,172,172),Vector3.new(0,0.6,centerZ),charcoal,Enum.Material.Concrete)
-    stadiumFloor.Shape=Enum.PartType.Cylinder; stadiumFloor.Orientation=Vector3.new(0,0,90)
+    -- Flat thin foundation, rather than a massive rotated cylinder.
+    local stadiumFloor=piece("Estadio piso interno",Vector3.new(152,0.3,152),Vector3.new(0,0.15,centerZ),charcoal,Enum.Material.Concrete)
     local roof=piece("Estadio cobertura circular fechada",Vector3.new(1.8,178,178),Vector3.new(0,35,centerZ),Color3.fromRGB(35,48,72),Enum.Material.Metal)
     roof.Shape=Enum.PartType.Cylinder; roof.Orientation=Vector3.new(0,0,90)
+    roof.CanCollide=false
     -- Angled rings make a continuous bowl with spectator tiers.
     local spectatorColors={Color3.fromRGB(67,94,145),Color3.fromRGB(169,70,81),Color3.fromRGB(94,108,130)}
     local rng=Random.new(1451)
@@ -1326,16 +1327,16 @@ do
         for tier=1,4 do
             local radius=66+(tier-1)*4.5
             local height=2+tier*2.7
-            local stand=ringPart("Estadio arquibancada circular",radius,angle,height/2,8,height,4.9,Color3.fromRGB(69,79,99),Enum.Material.Concrete)
+            local stand=ringPart("Estadio arquibancada circular",radius,angle,height/2,6.35,height,4.35,Color3.fromRGB(69,79,99),Enum.Material.Concrete)
             stand.CanCollide=true -- stands are solid, spectators stay in their seats
-            local seat=ringPart("Estadio assento circular",radius,angle,height+0.25,7,0.5,4.4,spectatorColors[(tier+segment)%3+1],Enum.Material.SmoothPlastic)
+            local seat=ringPart("Estadio assento circular",radius,angle,height+0.25,6.1,0.35,4.1,spectatorColors[(tier+segment)%3+1],Enum.Material.SmoothPlastic)
             seat.CanCollide=true
         end
         if not south then
             local facade=ringPart("Estadio parede circular",86,angle,18,9,34,2,Color3.fromRGB(55,72,98),Enum.Material.Concrete)
             facade.CanCollide=true -- outside players cannot walk through the stadium
         end
-        ringPart("Estadio aro iluminado",85,angle,31,8,0.55,0.8,segment%2==0 and blue or red,Enum.Material.Neon)
+        ringPart("Estadio aro iluminado",85,angle,31,6.6,0.55,0.8,segment%2==0 and blue or red,Enum.Material.Neon)
         -- Populate every tier with real Roblox R15 avatar rigs, no primitive mannequins.
         -- One avatar per seat segment, 4 tiers x 64 segments = 256 fixed supporters.
         for tier=1,4 do
@@ -1345,17 +1346,13 @@ do
             table.insert(fanSpawnPoints,PVP_STADIUM+Vector3.new(math.sin(rad)*radius,seatHeight+1.15,centerZ+math.cos(rad)*radius))
         end
     end
-    -- Two continuous concentric invisible collision rings protect the stands
-    -- from both the interior and the exterior. The city portal is the only entrance.
+    -- One continuous inner barrier: visitors remain in the public concourse.
+    -- Outer facade stays solid, but no second invisible trapping corridor.
     for segment=0,95 do
         local angle=segment*360/96
-        local function barrierRing(name,radius,height)
-            local wall=ringPart(name,radius,angle,height/2,6.2,height,1.8,charcoal)
-            wall.Transparency=1; wall.CanCollide=true; wall.CanTouch=false
-            wall.CanQuery=true; wall.CastShadow=false
-        end
-        barrierRing("Arquibancada barreira interna",60,28)
-        barrierRing("Arquibancada barreira externa",87.5,33)
+        local wall=ringPart("Arquibancada limite interno invisivel",58.5,angle,14,6.05,28,1.6,charcoal)
+        wall.Transparency=1; wall.CanCollide=true; wall.CanTouch=false
+        wall.CanQuery=false; wall.CastShadow=false
     end
     -- Create R15 supporter templates before parenting to Workspace.
     -- This prevents temporary heads/parts appearing at the map spawn.
@@ -1434,7 +1431,7 @@ do
         for _,template in ipairs(templates) do template:Destroy() end
     end)
     -- Front portal remains reachable; circular facade spans above it.
-    piece("Estadio arco entrada",Vector3.new(25,9,2),Vector3.new(0,29,-82),gold,Enum.Material.Metal)
+    -- Removed obsolete yellow arch intersecting the crowd.
     for _,x in ipairs({-34,34}) do
         for _,z in ipairs({-30,39}) do
             local lamp=piece("Estadio luz interna",Vector3.new(18,0.4,14),Vector3.new(x,33.6,z),Color3.fromRGB(213,233,255),Enum.Material.Neon)
@@ -1472,20 +1469,24 @@ do
         sign(marker,"ARENA "..i.."\\nBATALHA LIVRE")
     end
     -- One shared normal-PvP queue for now. Per-court allocation comes with live battles.
-    local queueAnchor=piece("Ginasio terminal duelos",Vector3.new(7,2,4),Vector3.new(0,1,-54),gold,Enum.Material.Metal)
+    local queueAnchor=piece("Ginasio terminal duelos",Vector3.new(7,2,4),Vector3.new(0,1,-44),gold,Enum.Material.Metal)
     sign(queueAnchor,"BATALHAS LIVRES\\nENTRAR NA FILA")
     prompt(queueAnchor,"Procurar adversário","Batalha PvP",queuePvP)
     -- Separate tournament entrance and reserved space, not a fake functional ranking.
     -- Tournament brackets, divisions, rewards and progression will be developed later.
-    local tournamentGate=piece("Ginasio acesso torneios",Vector3.new(11,8,1),Vector3.new(0,5,74.5),Color3.fromRGB(98,80,145),Enum.Material.Metal)
-    tournamentGate.CanCollide=true
+    local tournamentGate=piece("Ginasio acesso torneios",Vector3.new(11,8,1),Vector3.new(0,5,62),Color3.fromRGB(98,80,145),Enum.Material.Metal)
+    tournamentGate.CanCollide=false
     sign(tournamentGate,"TORNEIOS RANQUEADOS\\nEM BREVE")
-    for _,side in ipairs({-1,1}) do
-        piece("Ginasio coluna torneios",Vector3.new(2,13,3),Vector3.new(side*8,6.5,73),gold,Enum.Material.Metal)
-    end
-    local returnAnchor=piece("Ginasio portal de retorno",Vector3.new(8,0.3,6),Vector3.new(0,0.25,-76),blue,Enum.Material.Neon)
+    -- Removed yellow tournament columns intersecting supporters.
+    local returnAnchor=piece("Ginasio portal de retorno",Vector3.new(8,0.3,6),Vector3.new(0,0.35,-53),blue,Enum.Material.Neon)
     returnAnchor.Transparency=0.45; returnAnchor.CanCollide=false
     sign(returnAnchor,"VOLTAR À CIDADE")
+    for _,side in ipairs({-1,1}) do
+        piece("Retorno cidade pilar",Vector3.new(1.3,7,1.3),Vector3.new(side*4.8,3.5,-54),blue,Enum.Material.Metal)
+    end
+    piece("Retorno cidade arco",Vector3.new(11,1,1.5),Vector3.new(0,7.4,-54),gold,Enum.Material.Metal)
+    local returnGlow=piece("Retorno cidade luz",Vector3.new(8,5,0.25),Vector3.new(0,3,-54),blue,Enum.Material.Neon)
+    returnGlow.Transparency=0.65; returnGlow.CanCollide=false; returnGlow.CanTouch=false
     prompt(returnAnchor,"Voltar à cidade","Portal de saída",function(player)
         if within(player,returnAnchor.Position,12) then
             forestTravel(player,Config.ARENA_PVP_POS+Vector3.new(0,4,-9))
