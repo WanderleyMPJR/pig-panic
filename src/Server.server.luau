@@ -563,6 +563,8 @@ local function award(player: Player, victory: boolean, pvp: boolean)
     push(player, (victory and "VITÓRIA!" or "DERROTA!") .. " " .. (victory and (pvp and "+60" or "+35") or (pvp and "+15" or "+10")) .. " moedas, XP de arena." .. (levels > 0 and " Subiu de nível!" or "") .. questSuffix(grants))
 end
 local FOREST=Vector3.new(0,0,650)
+-- Separate stadium zone, away from the plaza, park and forest.
+local PVP_STADIUM=Vector3.new(460,0,0)
 local function forestTravel(player: Player, destination: Vector3)
     if busy[player] or not profiles[player] then return end
     local char=player.Character
@@ -582,7 +584,7 @@ local function beginPvE(player: Player)
 end
 local function queuePvP(player: Player)
     if busy[player] or not profiles[player] then return end
-    if not within(player, Config.ARENA_PVP_POS, Config.ARENA_DISTANCE) then push(player, "Vá até a Arena PvP."); return end
+    if not within(player, PVP_STADIUM+Vector3.new(0,1,-24), 19) then push(player, "Entre no ginásio e use o terminal de duelos."); return end
     if throttled(player, "PvP", 2) then return end
     for _, queued in ipairs(pvpQueue) do
         if queued == player then
@@ -1113,9 +1115,14 @@ part("Gramado entrada PvE",Vector3.new(19,0.16,18),Vector3.new(PVE_GATE_POS.X,0.
 local pve = part("Interacao Portal PvE", Vector3.new(9, 0.3, 7), PVE_GATE_POS+Vector3.new(0,0.22,0), Color3.fromRGB(75, 113, 95), Enum.Material.Slate)
 pve.Transparency=1; pve.CanCollide=false; pve.CanTouch=false
 prompt(pve, "Entrar no bosque", "PORTAL PvE", beginPvE)
-local pvp = part("Arena PvP", Vector3.new(10, 0.5, 8), Config.ARENA_PVP_POS, Color3.fromRGB(168, 122, 249), Enum.Material.SmoothPlastic)
-sign(pvp, "ARENA PvP\nDESAFIE OUTRO JOGADOR")
-prompt(pvp, "Entrar na fila", "Arena PvP", queuePvP)
+-- City gateway is travel only; tournament matchmaking happens inside the stadium.
+local pvp=part("Portal para Ginasio PvP",Vector3.new(8,0.25,6),Vector3.new(Config.ARENA_PVP_POS.X,0.22,Config.ARENA_PVP_POS.Z),Color3.fromRGB(90,139,77),Enum.Material.Grass)
+pvp.Transparency=1; pvp.CanCollide=false; pvp.CanTouch=false
+prompt(pvp,"Viajar ao ginásio","PORTAL PvP",function(player)
+    if within(player,Config.ARENA_PVP_POS,Config.ARENA_DISTANCE) then
+        forestTravel(player,PVP_STADIUM+Vector3.new(0,4,-64))
+    end
+end)
 
 -- Phase 03.2: static architecture around the original interaction anchors.
 -- Decorative geometry is non-collidable so it cannot block prompts or movement.
@@ -1274,6 +1281,79 @@ local function arenaShell(name: string, center: Vector3, accent: Color3)
     for _, dz in ipairs({-1, 1}) do
         decor(name .. " faixa", Vector3.new(16, 0.12, 0.6), Vector3.new(center.X, 0.24, center.Z+dz*12), accent, Enum.Material.Metal)
     end
+end
+-- Prototype of a dedicated red-versus-blue Mini-Me tournament stadium.
+-- Spatially isolated so later expansion cannot overwrite the city.
+do
+    local red=Color3.fromRGB(218,67,75)
+    local blue=Color3.fromRGB(55,125,235)
+    local charcoal=Color3.fromRGB(34,43,58)
+    local light=Color3.fromRGB(228,234,238)
+    local gold=Color3.fromRGB(237,190,80)
+    local function piece(name,size,offset,color,material)
+        return part(name,size,PVP_STADIUM+offset,color,material or Enum.Material.SmoothPlastic)
+    end
+    -- Entire site is 180x180 studs, with solid floor and invisible perimeter.
+    piece("Ginasio PvP terreno reservado",Vector3.new(180,2,180),Vector3.new(0,-1,0),Color3.fromRGB(90,139,77),Enum.Material.Grass)
+    for _,side in ipairs({-1,1}) do
+        local wall=piece("Ginasio limite lateral",Vector3.new(2,90,180),Vector3.new(side*89,44,0),charcoal)
+        wall.Transparency=1; wall.CanCollide=true; wall.CanTouch=false
+        local endWall=piece("Ginasio limite frontal",Vector3.new(180,90,2),Vector3.new(0,44,side*89),charcoal)
+        endWall.Transparency=1; endWall.CanCollide=true; endWall.CanTouch=false
+    end
+    -- Rectangular indoor arena prototype with seating terraces.
+    piece("Ginasio plataforma",Vector3.new(112,1,112),Vector3.new(0,0.5,8),charcoal,Enum.Material.Concrete)
+    piece("Ginasio campo de batalha",Vector3.new(60,0.3,46),Vector3.new(0,1.15,9),light,Enum.Material.SmoothPlastic)
+    piece("Ginasio lado azul",Vector3.new(29,0.06,44),Vector3.new(-15,1.34,9),Color3.fromRGB(192,221,255),Enum.Material.SmoothPlastic)
+    piece("Ginasio lado vermelho",Vector3.new(29,0.06,44),Vector3.new(15,1.34,9),Color3.fromRGB(255,209,209),Enum.Material.SmoothPlastic)
+    piece("Ginasio linha central",Vector3.new(0.35,0.08,44),Vector3.new(0,1.41,9),charcoal,Enum.Material.Metal)
+    for _,side in ipairs({-1,1}) do
+        local teamColor=side==-1 and blue or red
+        piece("Ginasio base Mini-Me",Vector3.new(8,0.2,8),Vector3.new(side*21,1.48,9),teamColor,Enum.Material.Neon)
+        piece("Ginasio coluna de entrada",Vector3.new(3,12,3),Vector3.new(side*7,6,-54),teamColor,Enum.Material.Metal)
+        piece("Ginasio luz coluna",Vector3.new(2,0.7,3.2),Vector3.new(side*7,11.5,-54),teamColor,Enum.Material.Neon)
+        piece("Ginasio bandeira",Vector3.new(1,8,10),Vector3.new(side*46,15,9),teamColor,Enum.Material.Fabric)
+        for tier=1,5 do
+            piece("Ginasio arquibancada lateral",Vector3.new(8,tier*1.65,82),Vector3.new(side*(34+tier*6),tier*0.825,8),tier%2==0 and charcoal or Color3.fromRGB(67,80,99),Enum.Material.Concrete)
+            piece("Ginasio fileira assentos",Vector3.new(5,0.35,78),Vector3.new(side*(34+tier*6),tier*1.65+0.2,8),teamColor,Enum.Material.SmoothPlastic)
+        end
+    end
+    for _,side in ipairs({-1,1}) do
+        for tier=1,4 do
+            piece("Ginasio arquibancada fundo",Vector3.new(78,tier*1.65,6),Vector3.new(0,tier*0.825,8+side*(27+tier*6)),charcoal,Enum.Material.Concrete)
+            piece("Ginasio assentos fundo",Vector3.new(75,0.3,4),Vector3.new(0,tier*1.65+0.2,8+side*(27+tier*6)),side==-1 and blue or red)
+        end
+    end
+    for _,side in ipairs({-1,1}) do
+        piece("Ginasio torre de placar",Vector3.new(2,19,2),Vector3.new(side*24,10,54),charcoal,Enum.Material.Metal)
+    end
+    local screen=piece("Ginasio placar",Vector3.new(51,9,1),Vector3.new(0,19,54),charcoal,Enum.Material.Metal)
+    sign(screen,"MINI-ME BATTLE ARENA\nAZUL  VS  VERMELHO")
+    -- Arena is open above for performance and future roof customization.
+    local queueAnchor=piece("Ginasio terminal duelos",Vector3.new(7,2,4),Vector3.new(0,1,-24),gold,Enum.Material.Metal)
+    sign(queueAnchor,"DUELOS MINI-ME\nENTRAR NA FILA")
+    prompt(queueAnchor,"Procurar adversário","Batalha PvP",queuePvP)
+    local returnAnchor=piece("Ginasio portal de retorno",Vector3.new(8,0.3,6),Vector3.new(0,0.25,-67),blue,Enum.Material.Neon)
+    returnAnchor.Transparency=0.45; returnAnchor.CanCollide=false
+    sign(returnAnchor,"VOLTAR À CIDADE")
+    prompt(returnAnchor,"Voltar à cidade","Portal de saída",function(player)
+        if within(player,returnAnchor.Position,12) then
+            forestTravel(player,Config.ARENA_PVP_POS+Vector3.new(0,4,-9))
+        end
+    end)
+    -- Main-city portal architecture (the city interaction is declared earlier).
+    local gate=Config.ARENA_PVP_POS
+    for _,side in ipairs({-1,1}) do
+        local c=side==-1 and blue or red
+        part("Portal PvP coluna",Vector3.new(2,8,2),Vector3.new(gate.X+side*4,4,gate.Z),charcoal,Enum.Material.Metal)
+        part("Portal PvP faixa",Vector3.new(0.4,6,2.15),Vector3.new(gate.X+side*4,4,gate.Z-0.05),c,Enum.Material.Neon)
+    end
+    part("Portal PvP arco",Vector3.new(10,1.5,2),Vector3.new(gate.X,8.2,gate.Z),charcoal,Enum.Material.Metal)
+    local cityGlow=part("Portal PvP passagem",Vector3.new(6,6.5,0.3),Vector3.new(gate.X,3.5,gate.Z),Color3.fromRGB(145,100,240),Enum.Material.Neon)
+    cityGlow.Transparency=0.55; cityGlow.CanCollide=false; cityGlow.CanTouch=false
+    local cityTitle=part("Portal PvP titulo suporte",Vector3.new(0.2,0.2,0.2),Vector3.new(gate.X,10,gate.Z),charcoal)
+    cityTitle.Transparency=1; cityTitle.CanCollide=false
+    sign(cityTitle,"GINÁSIO PvP")
 end
 -- Independent PvE woodland, not a numbered progression world.
 local function woodlandGate(center: Vector3)
