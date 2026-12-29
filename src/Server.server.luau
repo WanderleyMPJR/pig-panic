@@ -573,8 +573,10 @@ local function forestTravel(player: Player, destination: Vector3)
         if model.Parent then model:PivotTo(CFrame.new(destination+Vector3.new((i-2)*2.6,0,4))) end
     end
 end
+-- Shift PvE away from the future PvP build zone, keeping its teleport interaction aligned.
+local PVE_GATE_POS=Vector3.new(Config.ARENA_PVE_POS.X-15,0,Config.ARENA_PVE_POS.Z+4)
 local function beginPvE(player: Player)
-    if within(player,Config.ARENA_PVE_POS,Config.ARENA_DISTANCE) then
+    if within(player,PVE_GATE_POS,Config.ARENA_DISTANCE) then
         forestTravel(player,FOREST+Vector3.new(0,4,-88))
     else push(player,"Va ate o portal PvE.") end
 end
@@ -1094,7 +1096,7 @@ end
 local lab = part("Laboratorio de clones", Vector3.new(15, 1, 14), Config.LAB_POS, Color3.fromRGB(246, 190, 91), Enum.Material.SmoothPlastic)
 sign(lab, "LABORATÓRIO\nCRIAR NOVOS MINI-MES")
 prompt(lab, "Criar clone", "Laboratório", unlockSlot)
-local pve = part("Interacao Portal PvE", Vector3.new(9, 0.3, 7), Vector3.new(Config.ARENA_PVE_POS.X,0.22,Config.ARENA_PVE_POS.Z+4), Color3.fromRGB(75, 113, 95), Enum.Material.Slate)
+local pve = part("Interacao Portal PvE", Vector3.new(9, 0.3, 7), PVE_GATE_POS+Vector3.new(0,0.22,0), Color3.fromRGB(75, 113, 95), Enum.Material.Slate)
 pve.Transparency=1; pve.CanCollide=false; pve.CanTouch=false
 prompt(pve, "Entrar no bosque", "PORTAL PvE", beginPvE)
 local pvp = part("Arena PvP", Vector3.new(10, 0.5, 8), Config.ARENA_PVP_POS, Color3.fromRGB(168, 122, 249), Enum.Material.SmoothPlastic)
@@ -1288,6 +1290,19 @@ local function woodlandGate(center: Vector3)
     end
     block("Portal PvE lintel antigo",Vector3.new(11,1.6,2.8),Vector3.new(0,8.1,0),stone)
     block("Portal PvE coroamento",Vector3.new(12.4,0.45,3.1),Vector3.new(0,9.1,0),dark)
+    -- Floating lettering above the arch, not a physical signboard.
+    local titleAnchor=block("Texto flutuante PvE",Vector3.new(0.2,0.2,0.2),Vector3.new(0,10.5,0),dark)
+    titleAnchor.Transparency=1; titleAnchor.CanCollide=false; titleAnchor.CanTouch=false; titleAnchor.CanQuery=false
+    local billboard=Instance.new("BillboardGui")
+    billboard.Name="Titulo Area PvE"; billboard.Size=UDim2.fromOffset(430,100)
+    billboard.StudsOffsetWorldSpace=Vector3.new(0,0,0)
+    billboard.AlwaysOnTop=true; billboard.MaxDistance=125; billboard.Parent=titleAnchor
+    local floatingText=Instance.new("TextLabel")
+    floatingText.Size=UDim2.fromScale(1,1); floatingText.BackgroundTransparency=1
+    floatingText.Text="ÁREA PVE"; floatingText.TextColor3=Color3.fromRGB(155,255,206)
+    floatingText.TextStrokeColor3=Color3.fromRGB(17,43,35)
+    floatingText.TextStrokeTransparency=0; floatingText.TextScaled=true
+    floatingText.Font=Enum.Font.GothamBlack; floatingText.Parent=billboard
     local energy=block("Portal PvE passagem luminosa",Vector3.new(6.1,6.4,0.25),Vector3.new(0,3.9,0),glowColor,Enum.Material.Neon)
     energy.Transparency=0.55; energy.CanCollide=false; energy.CanTouch=false; energy.CanQuery=false
     local surface=Instance.new("SurfaceGui")
@@ -1304,7 +1319,7 @@ local function woodlandGate(center: Vector3)
         block("Portal PvE marca no chao",Vector3.new(4.6,0.06,0.13),Vector3.new(0,0.75,-3.7+(k-1)*1.2),glowColor,Enum.Material.Neon).CanCollide=false
     end
 end
-woodlandGate(Vector3.new(Config.ARENA_PVE_POS.X,0,Config.ARENA_PVE_POS.Z+4))
+woodlandGate(PVE_GATE_POS)
 -- Raised opaque ground prevents the original baseplate from showing through.
 part("Bosque solo",Vector3.new(220,4,220),FOREST+Vector3.new(0,-1.65,0),Color3.fromRGB(67,105,49),Enum.Material.Grass)
 for _,side in ipairs({-1,1}) do
@@ -1436,7 +1451,7 @@ local back=part("Retorno cidade",Vector3.new(10,0.5,8),FOREST+Vector3.new(0,0.25
 woodlandGate(FOREST+Vector3.new(0,0.5,-98))
 sign(back,"VOLTAR A CIDADE")
 prompt(back,"Voltar","Cidade principal",function(player)
-    if within(player,back.Position,12) then forestTravel(player,Config.ARENA_PVE_POS+Vector3.new(0,4,-10)) end
+    if within(player,back.Position,12) then forestTravel(player,PVE_GATE_POS+Vector3.new(0,4,-10)) end
 end)
 -- Reusable server-owned territorial NPC controller.
 local forestTargets: {[BasePart]: {inside: (Vector3)->boolean, hit: (Player)->()}} = {}
