@@ -1598,70 +1598,9 @@ do
     returnGlow.Transparency=0.65; returnGlow.CanCollide=false; returnGlow.CanTouch=false
     prompt(returnAnchor,"Voltar à cidade","Portal de saída",function(player)
         if within(player,returnAnchor.Position,12) then
-            forestTravel(player,PVP_GATE_POS+Vector3.new(0,4,-9))
+            forestTravel(player,Config.ARENA_PVP_POS+Vector3.new(0,4,-9))
         end
     end)
-
-end
--- Independent PvE woodland, not a numbered progression world.
-local function woodlandGate(center: Vector3)
-    -- Grounded ancient-stone PvE gateway, distinct from the PvP arena.
-    local stone=Color3.fromRGB(82,89,85)
-    local dark=Color3.fromRGB(48,58,55)
-    local moss=Color3.fromRGB(61,108,64)
-    local glowColor=Color3.fromRGB(68,230,165)
-    local function block(name,size,offset,color,material)
-        return part(name,size,center+offset,color,material or Enum.Material.Slate)
-    end
-    -- No raised gray slab under the gate: grass stays visible through the entrance.
-block("Portal PvE fundacao no solo",Vector3.new(13,0.16,8),Vector3.new(0,0.08,0),Color3.fromRGB(90,139,77),Enum.Material.Grass)
-    for _,side in ipairs({-1,1}) do
-        block("Portal PvE escadaria lateral",Vector3.new(2.2,0.8,6),Vector3.new(side*5.3,0.4,0),stone)
-        for level=1,4 do
-            block("Portal PvE pedras da coluna",Vector3.new(2.2-level*0.08,1.65,2.25),Vector3.new(side*4.2,0.9+(level-1)*1.62,0),level%2==0 and dark or stone)
-        end
-        block("Portal PvE capitel",Vector3.new(2.9,0.85,2.8),Vector3.new(side*4.2,7.2,0),stone)
-        block("Portal PvE musgo da coluna",Vector3.new(1.65,0.16,1.8),Vector3.new(side*4.2,5.85,-0.2),moss,Enum.Material.Grass)
-        for k=1,3 do
-            block("Portal PvE runa",Vector3.new(0.22,0.46,0.13),Vector3.new(side*4.2,1.7+k*1.25,-1.19),glowColor,Enum.Material.Neon)
-        end
-        block("Portal PvE braseiro",Vector3.new(1.1,1.4,1.1),Vector3.new(side*6.2,1.2,-2.7),stone)
-        local fire=block("Portal PvE luz magica",Vector3.new(0.7,0.8,0.7),Vector3.new(side*6.2,2.25,-2.7),glowColor,Enum.Material.Neon)
-        fire.CanCollide=false
-        local light=Instance.new("PointLight")
-        light.Color=glowColor; light.Range=13; light.Brightness=1.6; light.Parent=fire
-    end
-    block("Portal PvE lintel antigo",Vector3.new(11,1.6,2.8),Vector3.new(0,8.1,0),stone)
-    block("Portal PvE coroamento",Vector3.new(12.4,0.45,3.1),Vector3.new(0,9.1,0),dark)
-    -- Floating lettering above the arch, not a physical signboard.
-    local titleAnchor=block("Texto flutuante PvE",Vector3.new(0.2,0.2,0.2),Vector3.new(0,10.5,0),dark)
-    titleAnchor.Transparency=1; titleAnchor.CanCollide=false; titleAnchor.CanTouch=false; titleAnchor.CanQuery=false
-    local billboard=Instance.new("BillboardGui")
-    billboard.Name="Titulo Area PvE"; billboard.Size=UDim2.fromOffset(170,38)
-    billboard.StudsOffsetWorldSpace=Vector3.new(0,0,0)
-    billboard.AlwaysOnTop=false; billboard.MaxDistance=65; billboard.Parent=titleAnchor
-    local floatingText=Instance.new("TextLabel")
-    floatingText.Size=UDim2.fromScale(1,1); floatingText.BackgroundTransparency=1
-    floatingText.Text="ÁREA PVE"; floatingText.TextColor3=Color3.fromRGB(155,255,206)
-    floatingText.TextStrokeColor3=Color3.fromRGB(17,43,35)
-    floatingText.TextStrokeTransparency=0; floatingText.TextScaled=true
-    floatingText.Font=Enum.Font.GothamBlack; floatingText.Parent=billboard
-    local energy=block("Portal PvE passagem luminosa",Vector3.new(6.1,6.4,0.25),Vector3.new(0,3.9,0),glowColor,Enum.Material.Neon)
-    energy.Transparency=0.55; energy.CanCollide=false; energy.CanTouch=false; energy.CanQuery=false
-    local surface=Instance.new("SurfaceGui")
-    surface.Face=Enum.NormalId.Front; surface.AlwaysOnTop=true
-    surface.PixelsPerStud=65; surface.Parent=energy
-    local label=Instance.new("TextLabel")
-    label.Size=UDim2.fromScale(1,1); label.BackgroundTransparency=1
-    label.Text="AREA PvE\\nBOSQUE DOS MONSTROS"
-    label.TextColor3=Color3.fromRGB(240,255,233); label.TextStrokeTransparency=0.15
-    label.TextScaled=true; label.Font=Enum.Font.GothamBlack; label.Parent=surface
-    -- Keep the entrance as uninterrupted grass: no flashing/neon ground strips.
-end
-woodlandGate(PVE_GATE_POS)
--- Optional PvP decoration must never interrupt world initialization.
-task.defer(function()
-    local ok, err = pcall(function()
     -- Main-city PvP gateway: modeled after the approved reference image.
     -- The existing PvE gateway and its position/interaction remain untouched.
     local gate=PVP_GATE_POS
@@ -1682,9 +1621,9 @@ task.defer(function()
     foundation.CanCollide=true
     pvpTrim("PvP Gate | piso superior",Vector3.new(17.4,0.22,10.6),Vector3.new(0,0.75,1.4),stoneMid)
     for step=1,3 do
-        local stair=part("PvP Gate | escadaria frontal",Vector3.new(13.5-step*0.7,0.32,1.45),gate+Vector3.new(0,0.28+step*0.22,-5.6-step*1.22),step==2 and blueMetal or stone,Enum.Material.Metal)
+        local stair=part("PvP Gate | escadaria frontal",Vector3.new(13.5-step*0.7,0.32,1.45),gate+Vector3.new(0,0.28+step*0.22,5.6+step*1.22),step==2 and blueMetal or stone,Enum.Material.Metal)
         stair.CanCollide=true
-        pvpTrim("PvP Gate | faixa dourada degrau",Vector3.new(12.8-step*0.7,0.07,0.12),Vector3.new(0,0.47+step*0.22,-4.95-step*1.22),gold)
+        pvpTrim("PvP Gate | faixa dourada degrau",Vector3.new(12.8-step*0.7,0.07,0.12),Vector3.new(0,0.47+step*0.22,4.95+step*1.22),gold)
     end
     -- Thick, layered side towers: broad plinths, stacked masonry, trim and crowns.
     for _,side in ipairs({-1,1}) do
@@ -1699,17 +1638,17 @@ task.defer(function()
         -- Crystal obelisks on independent plinths, like the reference.
         pvpTrim("PvP Gate | pedestal cristal",Vector3.new(1.8,0.75,1.8),Vector3.new(side*8.0,1.15,-0.1),stoneMid)
         local crystal=pvpTrim("PvP Gate | cristal azul",Vector3.new(1.05,2.15,1.05),Vector3.new(side*8.0,2.55,-0.1),ice,Enum.Material.Neon)
-        crystal.CFrame=CFrame.new(crystal.Position)*CFrame.Angles(0,0,math.rad(45))
+        crystal.Shape=Enum.PartType.Diamond
         local crystalLight=Instance.new("PointLight"); crystalLight.Color=ice; crystalLight.Range=18; crystalLight.Brightness=2.4; crystalLight.Parent=crystal
         -- Warm lanterns mounted on the inner faces of the towers.
         pvpTrim("PvP Gate | suporte lampiao",Vector3.new(1.2,0.28,0.4),Vector3.new(side*4.0,7.0,-1.75),gold)
         local lantern=pvpTrim("PvP Gate | lampiao dourado",Vector3.new(0.85,1.15,0.7),Vector3.new(side*4.0,6.35,-1.82),Color3.fromRGB(255,177,67),Enum.Material.Neon)
         local lanternLight=Instance.new("PointLight"); lanternLight.Color=Color3.fromRGB(255,170,72); lanternLight.Range=13; lanternLight.Brightness=1.5; lanternLight.Parent=lantern
         -- Long navy tournament banners with gold edging and crossed-sword crests.
-        local banner=pvpTrim("PvP Gate | bandeira lateral",Vector3.new(2.05,3.6,0.18),Vector3.new(side*7.15,5.65,-1.9),blueMetal,Enum.Material.Fabric)
+        local banner=pvpTrim("PvP Gate | bandeira lateral",Vector3.new(0.18,3.6,2.05),Vector3.new(side*7.15,5.65,-1.9),blueMetal,Enum.Material.Fabric)
         pvpTrim("PvP Gate | borda bandeira",Vector3.new(0.22,3.75,0.12),Vector3.new(side*7.28,5.65,-2.02),gold)
         pvpTrim("PvP Gate | brasao bandeira",Vector3.new(0.24,0.9,0.9),Vector3.new(side*7.3,5.8,-2.12),gold,Enum.Material.Neon)
-        pvpTrim("PvP Gate | franja bandeira",Vector3.new(2.1,0.22,0.24),Vector3.new(side*7.15,3.78,-1.9),gold)
+        pvpTrim("PvP Gate | franja bandeira",Vector3.new(0.24,0.22,2.1),Vector3.new(side*7.15,3.78,-1.9),gold)
         -- Tiny crossed blades on each banner, in front of the shield medallion.
         for _,bladeSide in ipairs({-1,1}) do
             local blade=pvpTrim("PvP Gate | mini espada bandeira",Vector3.new(0.12,0.95,0.12),Vector3.new(side*7.3+bladeSide*0.16,5.8,-2.25),silver)
@@ -1772,24 +1711,77 @@ task.defer(function()
         pommel.Shape=Enum.PartType.Ball
     end
     -- Front path, tiled approach and continuous blue/gold guide lines from the city.
-    local path=part("PvP Gate | caminho frontal iluminado",Vector3.new(10.5,0.18,13),gate+Vector3.new(0,0.09,-11.7),Color3.fromRGB(24,34,55),Enum.Material.Slate)
+    local path=part("PvP Gate | caminho frontal iluminado",Vector3.new(10.5,0.18,13),gate+Vector3.new(0,0.09,11.7),Color3.fromRGB(24,34,55),Enum.Material.Slate)
     path.CanCollide=true
     for _,side in ipairs({-1,1}) do
-        pvpTrim("PvP Gate | guia azul caminho",Vector3.new(0.16,0.07,12.2),Vector3.new(side*4.45,0.2,-11.7),neon,Enum.Material.Neon)
-        pvpTrim("PvP Gate | guia ouro caminho",Vector3.new(0.08,0.06,12.2),Vector3.new(side*4.05,0.2,-11.7),gold,Enum.Material.Neon)
+        pvpTrim("PvP Gate | guia azul caminho",Vector3.new(0.16,0.07,12.2),Vector3.new(side*4.45,0.2,11.7),neon,Enum.Material.Neon)
+        pvpTrim("PvP Gate | guia ouro caminho",Vector3.new(0.08,0.06,12.2),Vector3.new(side*4.05,0.2,11.7),gold,Enum.Material.Neon)
     end
     for n=1,5 do
-        pvpTrim("PvP Gate | luz transversal caminho",Vector3.new(8.3,0.06,0.12),Vector3.new(0,0.21,-6.5-n*2.0),n%2==0 and gold or ice,Enum.Material.Neon)
+        pvpTrim("PvP Gate | luz transversal caminho",Vector3.new(8.3,0.06,0.12),Vector3.new(0,0.21,6.5+n*2.0),n%2==0 and gold or ice,Enum.Material.Neon)
     end
     -- Soft blue fill lights illuminate the whole entrance and the path.
     local fill=part("PvP Gate | luz ambiente azul",Vector3.new(0.3,0.3,0.3),gate+Vector3.new(0,5,1),neon,Enum.Material.Neon)
     fill.Transparency=1; fill.CanCollide=false; fill.CanTouch=false
     local fillLight=Instance.new("PointLight"); fillLight.Color=Color3.fromRGB(35,105,255); fillLight.Range=32; fillLight.Brightness=2.2; fillLight.Parent=fill
 
-    end)
-    if not ok then warn("PvP decoration: " .. tostring(err)) end
-end)
-
+end
+-- Independent PvE woodland, not a numbered progression world.
+local function woodlandGate(center: Vector3)
+    -- Grounded ancient-stone PvE gateway, distinct from the PvP arena.
+    local stone=Color3.fromRGB(82,89,85)
+    local dark=Color3.fromRGB(48,58,55)
+    local moss=Color3.fromRGB(61,108,64)
+    local glowColor=Color3.fromRGB(68,230,165)
+    local function block(name,size,offset,color,material)
+        return part(name,size,center+offset,color,material or Enum.Material.Slate)
+    end
+    -- No raised gray slab under the gate: grass stays visible through the entrance.
+block("Portal PvE fundacao no solo",Vector3.new(13,0.16,8),Vector3.new(0,0.08,0),Color3.fromRGB(90,139,77),Enum.Material.Grass)
+    for _,side in ipairs({-1,1}) do
+        block("Portal PvE escadaria lateral",Vector3.new(2.2,0.8,6),Vector3.new(side*5.3,0.4,0),stone)
+        for level=1,4 do
+            block("Portal PvE pedras da coluna",Vector3.new(2.2-level*0.08,1.65,2.25),Vector3.new(side*4.2,0.9+(level-1)*1.62,0),level%2==0 and dark or stone)
+        end
+        block("Portal PvE capitel",Vector3.new(2.9,0.85,2.8),Vector3.new(side*4.2,7.2,0),stone)
+        block("Portal PvE musgo da coluna",Vector3.new(1.65,0.16,1.8),Vector3.new(side*4.2,5.85,-0.2),moss,Enum.Material.Grass)
+        for k=1,3 do
+            block("Portal PvE runa",Vector3.new(0.22,0.46,0.13),Vector3.new(side*4.2,1.7+k*1.25,-1.19),glowColor,Enum.Material.Neon)
+        end
+        block("Portal PvE braseiro",Vector3.new(1.1,1.4,1.1),Vector3.new(side*6.2,1.2,-2.7),stone)
+        local fire=block("Portal PvE luz magica",Vector3.new(0.7,0.8,0.7),Vector3.new(side*6.2,2.25,-2.7),glowColor,Enum.Material.Neon)
+        fire.CanCollide=false
+        local light=Instance.new("PointLight")
+        light.Color=glowColor; light.Range=13; light.Brightness=1.6; light.Parent=fire
+    end
+    block("Portal PvE lintel antigo",Vector3.new(11,1.6,2.8),Vector3.new(0,8.1,0),stone)
+    block("Portal PvE coroamento",Vector3.new(12.4,0.45,3.1),Vector3.new(0,9.1,0),dark)
+    -- Floating lettering above the arch, not a physical signboard.
+    local titleAnchor=block("Texto flutuante PvE",Vector3.new(0.2,0.2,0.2),Vector3.new(0,10.5,0),dark)
+    titleAnchor.Transparency=1; titleAnchor.CanCollide=false; titleAnchor.CanTouch=false; titleAnchor.CanQuery=false
+    local billboard=Instance.new("BillboardGui")
+    billboard.Name="Titulo Area PvE"; billboard.Size=UDim2.fromOffset(170,38)
+    billboard.StudsOffsetWorldSpace=Vector3.new(0,0,0)
+    billboard.AlwaysOnTop=false; billboard.MaxDistance=65; billboard.Parent=titleAnchor
+    local floatingText=Instance.new("TextLabel")
+    floatingText.Size=UDim2.fromScale(1,1); floatingText.BackgroundTransparency=1
+    floatingText.Text="ÁREA PVE"; floatingText.TextColor3=Color3.fromRGB(155,255,206)
+    floatingText.TextStrokeColor3=Color3.fromRGB(17,43,35)
+    floatingText.TextStrokeTransparency=0; floatingText.TextScaled=true
+    floatingText.Font=Enum.Font.GothamBlack; floatingText.Parent=billboard
+    local energy=block("Portal PvE passagem luminosa",Vector3.new(6.1,6.4,0.25),Vector3.new(0,3.9,0),glowColor,Enum.Material.Neon)
+    energy.Transparency=0.55; energy.CanCollide=false; energy.CanTouch=false; energy.CanQuery=false
+    local surface=Instance.new("SurfaceGui")
+    surface.Face=Enum.NormalId.Front; surface.AlwaysOnTop=true
+    surface.PixelsPerStud=65; surface.Parent=energy
+    local label=Instance.new("TextLabel")
+    label.Size=UDim2.fromScale(1,1); label.BackgroundTransparency=1
+    label.Text="AREA PvE\\nBOSQUE DOS MONSTROS"
+    label.TextColor3=Color3.fromRGB(240,255,233); label.TextStrokeTransparency=0.15
+    label.TextScaled=true; label.Font=Enum.Font.GothamBlack; label.Parent=surface
+    -- Keep the entrance as uninterrupted grass: no flashing/neon ground strips.
+end
+woodlandGate(PVE_GATE_POS)
 -- Raised opaque ground prevents the original baseplate from showing through.
 part("Bosque solo",Vector3.new(220,4,220),FOREST+Vector3.new(0,-1.65,0),Color3.fromRGB(67,105,49),Enum.Material.Grass)
 for _,side in ipairs({-1,1}) do
