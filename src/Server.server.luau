@@ -1621,9 +1621,9 @@ do
     foundation.CanCollide=true
     pvpTrim("PvP Gate | piso superior",Vector3.new(17.4,0.22,10.6),Vector3.new(0,0.75,1.4),stoneMid)
     for step=1,3 do
-        local stair=part("PvP Gate | escadaria frontal",Vector3.new(13.5-step*0.7,0.32,1.45),gate+Vector3.new(0,0.28+step*0.22,5.6+step*1.22),step==2 and blueMetal or stone,Enum.Material.Metal)
+        local stair=part("PvP Gate | escadaria frontal",Vector3.new(13.5-step*0.7,0.32,1.45),gate+Vector3.new(0,0.28+step*0.22,-5.6-step*1.22),step==2 and blueMetal or stone,Enum.Material.Metal)
         stair.CanCollide=true
-        pvpTrim("PvP Gate | faixa dourada degrau",Vector3.new(12.8-step*0.7,0.07,0.12),Vector3.new(0,0.47+step*0.22,4.95+step*1.22),gold)
+        pvpTrim("PvP Gate | faixa dourada degrau",Vector3.new(12.8-step*0.7,0.07,0.12),Vector3.new(0,0.47+step*0.22,-4.95-step*1.22),gold)
     end
     -- Thick, layered side towers: broad plinths, stacked masonry, trim and crowns.
     for _,side in ipairs({-1,1}) do
@@ -1638,17 +1638,17 @@ do
         -- Crystal obelisks on independent plinths, like the reference.
         pvpTrim("PvP Gate | pedestal cristal",Vector3.new(1.8,0.75,1.8),Vector3.new(side*8.0,1.15,-0.1),stoneMid)
         local crystal=pvpTrim("PvP Gate | cristal azul",Vector3.new(1.05,2.15,1.05),Vector3.new(side*8.0,2.55,-0.1),ice,Enum.Material.Neon)
-        crystal.Shape=Enum.PartType.Diamond
+        crystal.CFrame=CFrame.new(crystal.Position)*CFrame.Angles(0,0,math.rad(45))
         local crystalLight=Instance.new("PointLight"); crystalLight.Color=ice; crystalLight.Range=18; crystalLight.Brightness=2.4; crystalLight.Parent=crystal
         -- Warm lanterns mounted on the inner faces of the towers.
         pvpTrim("PvP Gate | suporte lampiao",Vector3.new(1.2,0.28,0.4),Vector3.new(side*4.0,7.0,-1.75),gold)
         local lantern=pvpTrim("PvP Gate | lampiao dourado",Vector3.new(0.85,1.15,0.7),Vector3.new(side*4.0,6.35,-1.82),Color3.fromRGB(255,177,67),Enum.Material.Neon)
         local lanternLight=Instance.new("PointLight"); lanternLight.Color=Color3.fromRGB(255,170,72); lanternLight.Range=13; lanternLight.Brightness=1.5; lanternLight.Parent=lantern
         -- Long navy tournament banners with gold edging and crossed-sword crests.
-        local banner=pvpTrim("PvP Gate | bandeira lateral",Vector3.new(0.18,3.6,2.05),Vector3.new(side*7.15,5.65,-1.9),blueMetal,Enum.Material.Fabric)
+        local banner=pvpTrim("PvP Gate | bandeira lateral",Vector3.new(2.05,3.6,0.18),Vector3.new(side*7.15,5.65,-1.9),blueMetal,Enum.Material.Fabric)
         pvpTrim("PvP Gate | borda bandeira",Vector3.new(0.22,3.75,0.12),Vector3.new(side*7.28,5.65,-2.02),gold)
         pvpTrim("PvP Gate | brasao bandeira",Vector3.new(0.24,0.9,0.9),Vector3.new(side*7.3,5.8,-2.12),gold,Enum.Material.Neon)
-        pvpTrim("PvP Gate | franja bandeira",Vector3.new(0.24,0.22,2.1),Vector3.new(side*7.15,3.78,-1.9),gold)
+        pvpTrim("PvP Gate | franja bandeira",Vector3.new(2.1,0.22,0.24),Vector3.new(side*7.15,3.78,-1.9),gold)
         -- Tiny crossed blades on each banner, in front of the shield medallion.
         for _,bladeSide in ipairs({-1,1}) do
             local blade=pvpTrim("PvP Gate | mini espada bandeira",Vector3.new(0.12,0.95,0.12),Vector3.new(side*7.3+bladeSide*0.16,5.8,-2.25),silver)
@@ -1711,14 +1711,14 @@ do
         pommel.Shape=Enum.PartType.Ball
     end
     -- Front path, tiled approach and continuous blue/gold guide lines from the city.
-    local path=part("PvP Gate | caminho frontal iluminado",Vector3.new(10.5,0.18,13),gate+Vector3.new(0,0.09,11.7),Color3.fromRGB(24,34,55),Enum.Material.Slate)
+    local path=part("PvP Gate | caminho frontal iluminado",Vector3.new(10.5,0.18,13),gate+Vector3.new(0,0.09,-11.7),Color3.fromRGB(24,34,55),Enum.Material.Slate)
     path.CanCollide=true
     for _,side in ipairs({-1,1}) do
-        pvpTrim("PvP Gate | guia azul caminho",Vector3.new(0.16,0.07,12.2),Vector3.new(side*4.45,0.2,11.7),neon,Enum.Material.Neon)
-        pvpTrim("PvP Gate | guia ouro caminho",Vector3.new(0.08,0.06,12.2),Vector3.new(side*4.05,0.2,11.7),gold,Enum.Material.Neon)
+        pvpTrim("PvP Gate | guia azul caminho",Vector3.new(0.16,0.07,12.2),Vector3.new(side*4.45,0.2,-11.7),neon,Enum.Material.Neon)
+        pvpTrim("PvP Gate | guia ouro caminho",Vector3.new(0.08,0.06,12.2),Vector3.new(side*4.05,0.2,-11.7),gold,Enum.Material.Neon)
     end
     for n=1,5 do
-        pvpTrim("PvP Gate | luz transversal caminho",Vector3.new(8.3,0.06,0.12),Vector3.new(0,0.21,6.5+n*2.0),n%2==0 and gold or ice,Enum.Material.Neon)
+        pvpTrim("PvP Gate | luz transversal caminho",Vector3.new(8.3,0.06,0.12),Vector3.new(0,0.21,-6.5-n*2.0),n%2==0 and gold or ice,Enum.Material.Neon)
     end
     -- Soft blue fill lights illuminate the whole entrance and the path.
     local fill=part("PvP Gate | luz ambiente azul",Vector3.new(0.3,0.3,0.3),gate+Vector3.new(0,5,1),neon,Enum.Material.Neon)
